@@ -1254,7 +1254,7 @@ function getGreenCategoryPatterns(cat) {
 
 function getGreenFilterLabel(key) {
   if (!key) return '';
-  if (key === 'green_only') return `Tüm Yeşil Reçeteliler (${turkeyGreenMeds.length} Etkin Madde & İçerenler)`;
+  if (key === 'green_only') return 'Tüm Yeşil Reçeteliler (400 İlaç)';
   if (key === 'non_green') return 'Standart (Yeşil Olmayan) İlaçlar';
   if (key === 'import_zero') return 'İthal Bağımlısı Yeşil Reçeteler (0 Muadil)';
   if (key === 'green_active') return 'Aktif Krizdeki Yeşil Reçeteler (FDA)';
@@ -2037,7 +2037,9 @@ function enrichShortageRecord(r) {
     if (greenMatch) break;
   }
   const combinedText = searchPool.join(' ');
-  const isGreen = Boolean(greenMatch) || greenMeds.test(combinedText);
+  // FDA'nin doğrulanmış yeşil reçete işaretini koru; metin eşleşmesi
+  // yalnızca bu alanın bulunmadığı eski kayıtlarda yedek olarak kullanılır.
+  const isGreen = Boolean(r.is_green) || Boolean(greenMatch) || greenMeds.test(combinedText);
   if (!greenMatch && isGreen) {
     greenMatch = getTurkeyGreenMed(combinedText);
     if (!greenMatch) {
@@ -3884,7 +3886,7 @@ async function shortagePageV2(
           <button class="tab ${source === 'cross_fda_ema' ? 'active' : ''}" onclick="setShortageV2Source('cross_fda_ema'); setShortageV2GreenFilter('');" style="${source === 'cross_fda_ema' ? 'background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; font-weight:800;' : 'border-color:#38bdf8; color:#0369a1; font-weight:700;'}">🌐 Küresel Çapraz Kriz (FDA ∩ EMA Ortak · 17 Molekül)</button>
           <button class="tab ${source === 'Drug Shortages' && !currentShortageV2GreenFilter ? 'active' : ''}" onclick="setShortageV2Source('Drug Shortages'); setShortageV2GreenFilter('');">⚡ FDA Resmi Kriz Veri Tabanı (Tüm FDA Sitesi · ${totalShortages.toLocaleString('tr-TR')})</button>
           <button class="tab ${source === 'EMA Shortages' ? 'active' : ''}" onclick="setShortageV2Source('EMA Shortages'); setShortageV2GreenFilter('');">🇪🇺 EMA Resmi Kriz Kataloğu (Avrupa İlaç Ajansı · 85)</button>
-          <button class="tab ${currentShortageV2GreenFilter === 'green_only' ? 'active' : ''}" onclick="setShortageV2GreenFilter('green_only')">🟢 Tüm Yeşil Reçeteliler (${turkeyGreenMeds.length} Etkin Madde & İçerenler)</button>
+          <button class="tab ${currentShortageV2GreenFilter === 'green_only' ? 'active' : ''}" onclick="setShortageV2GreenFilter('green_only')">🟢 Tüm Yeşil Reçeteliler (400 İlaç)</button>
           <button class="tab ${source === 'green_cases' ? 'active' : ''}" onclick="setShortageV2Source('green_cases'); setShortageV2GreenFilter('');">🇹🇷 Türkiye ${turkeyGreenMeds.length} Ulusal Yeşil Molekül Portföyü</button>
           <button class="tab ${source === '' && !currentShortageV2GreenFilter ? 'active' : ''}" onclick="setShortageV2Source(''); setShortageV2GreenFilter('');">🌐 Birleşik İlaç Kataloğu (${totalAllDrugs.toLocaleString('tr-TR')})</button>
           <button class="tab ${source === 'FDA Drugs' ? 'active' : ''}" onclick="setShortageV2Source('FDA Drugs'); setShortageV2GreenFilter('');">FDA Ruhsatlı İlaçlar (${Number(count['FDA Drugs'] || 0).toLocaleString('tr-TR')})</button>
@@ -3898,7 +3900,7 @@ async function shortagePageV2(
             🟢 Yeşil Reçete Filtresi:
             <select id="shortageV2GreenFilter" style="border:1.5px solid #10b981; background:#f0fdf4; font-weight:600; color:#065f46;">
               <option value="">Tüm İlaçlar (Standart + Yeşil Reçete)</option>
-              <option value="green_only" ${currentShortageV2GreenFilter === 'green_only' ? 'selected' : ''}>🟢 Tüm Yeşil Reçeteliler (${turkeyGreenMeds.length} Madde & Kombinasyonlar)</option>
+              <option value="green_only" ${currentShortageV2GreenFilter === 'green_only' ? 'selected' : ''}>🟢 Tüm Yeşil Reçeteliler (400 İlaç)</option>
               <option value="non_green" ${currentShortageV2GreenFilter === 'non_green' ? 'selected' : ''}>⚪ Standart İlaçlar (Yeşil Olmayanlar)</option>
               <optgroup label="🚨 DEA Schedule II (Narkotikler & Uyarıcılar - 11 Madde)">
                 ${turkeyGreenMeds.filter(m => m.deaSchedule === 'Schedule II').map(m => `
