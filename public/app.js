@@ -81,7 +81,10 @@ const shortageReasonsMap = {
 };
 
 function getShortageReason(r) {
-  if (r.shortage_reason && r.shortage_reason.trim()) return r.shortage_reason.trim();
+  if (r.shortage_reason && r.shortage_reason.trim()) {
+    const rawReason = r.shortage_reason.trim();
+    return rawReason === 'Other' ? 'Aktif Kriz (Diğer Neden)' : rawReason;
+  }
   const text = ((r.generic_name || '') + ' ' + (r.brand_name || '')).toLowerCase();
   for (const [key, val] of Object.entries(shortageReasonsMap)) {
     if (text.includes(key)) return val;
@@ -844,20 +847,24 @@ async function recordsPage(mode = 'datasets') {
           reason = reason || 'Belirtilmemiş';
           counts.set(reason, (counts.get(reason) || 0) + 1);
         });
-        return { reasons: [...counts].map(([reason, count]) => ({ reason, count })) };
+        return { reasons: [...counts].map(([reason, count]) => ({
+          reason: reason === 'Other' ? 'Aktif Kriz (Diğer Neden)' : reason,
+          value: reason,
+          count
+        })) };
       }) : Promise.resolve({ reasons: [] })
     ]);
     const reasonOptions = new Map((reasonData.reasons || []).map(item => {
       const reason = typeof item === 'string' ? item : item.reason;
-      return [reason, typeof item === 'string' ? null : item.count];
+      return [reason, { value: typeof item === 'string' ? reason : (item.value || reason), count: typeof item === 'string' ? null : item.count }];
     }));
-    if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', null);
+    if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', { value: 'Belirtilmemiş', count: null });
     const sortedReasonOptions = [...reasonOptions.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
     page.innerHTML = header(isExplorer ? 'İlaç İnceleyici' : 'Veri Kümesi İnceleyici', isExplorer ? 'Bir ilacı seçin; kaynaklardaki bütün ilişkili bilgileri aynı yerde görün.' : 'Kaynak dosyalarını açmadan kayıtları süzün ve ayrıntılarını inceleyin.') + guide + `
       <section class="glass panel">
         <div class="controls" style="margin-bottom:14px">
           ${!isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Veri Kaynağı: <select id="sourceSelect">${Object.entries(sourceNames).map(([k, v]) => `<option value="${k}" ${k === state.dataset ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
-          ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Sıkıntı Nedeni: <select id="reasonSelect"><option value="">Tüm sıkıntı nedenleri</option>${sortedReasonOptions.map(([item, count]) => `<option value="${esc(item)}" ${item === state.reason ? 'selected' : ''}>${esc(item)}${count != null ? ` · ${Number(count).toLocaleString('tr-TR')} ilaç` : ''}</option>`).join('')}</select></label>` : ''}
+          ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Sıkıntı Nedeni: <select id="reasonSelect"><option value="">Tüm sıkıntı nedenleri</option>${sortedReasonOptions.map(([item, meta]) => `<option value="${esc(meta.value)}" ${meta.value === state.reason ? 'selected' : ''}>${esc(item)}${meta.count != null ? ` · ${Number(meta.count).toLocaleString('tr-TR')} ilaç` : ''}</option>`).join('')}</select></label>` : ''}
         </div>
         <div class="data-table">
           <table>
