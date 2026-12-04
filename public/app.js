@@ -4213,7 +4213,7 @@ async function demandPage(query = '') {
     currentDemandCmsRows = cms.rows;
     currentDemandCmsPage = 1;
     page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + `
-      <section class="glass panel demand-surface">
+      <section class="glass panel">
         <h2>CMS Medicare Part D · Yıllara Göre Talep Yoğunluğu</h2>${chart(trend.years)}
         <section style="display:flex; flex-direction:column; gap:20px; margin-top:20px">
           <article><h2>CMS Reçete Talebi ve Harcama Verileri · ${cms.total.toLocaleString('tr-TR')}</h2><div id="cmsDemandTableWrap">${cmsDemandTable(cms.rows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.', currentDemandCmsPage)}</div></article>
