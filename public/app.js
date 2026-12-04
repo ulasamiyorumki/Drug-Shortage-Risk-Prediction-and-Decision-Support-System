@@ -6674,6 +6674,25 @@ function getV2Green400Records() {
   return enriched.filter(r => r.isGreen);
 }
 
+function calculateDrugTotalRiskScore(r) {
+  const altCount = getAlternativeManufacturers(r).length;
+  const scores = {
+    1: calculateDrugR1Duration(r).sdScore,
+    2: calculateDrugR2Score(r).score,
+    3: calculateR3FromAlternativeCount(altCount).score,
+    4: calculateDrugR4Score(r).score,
+    5: calculateDrugR5Score(r).score,
+    6: calculateDrugR6Score(r).score,
+    7: calculateDrugR7Score(r).score,
+    8: calculateDrugR8Score(r).score
+  };
+  const totalWeight = riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0) || 100;
+  const score = riskCriteriaState.criteria.reduce((sum, c) => {
+    return sum + (Number(c.weight) || 0) * (Number(scores[c.id]) || 0);
+  }, 0) / totalWeight;
+  return { score: Math.round(score * 100) / 100, scores };
+}
+
 function getFilteredV2GreenDrugs() {
   let records = getV2Green400Records();
   if (riskCriteriaDrugQuery) {
@@ -6967,6 +6986,7 @@ function renderRiskCriteriaDrugTableOnly() {
           <tr>
             <th style="width:45px; text-align:center;" title="Kayıt Sıra Numarası (1–400)">#</th>
             <th style="min-width:220px;" title="Veri Seti: ABD FDA Resmi Kriz Kataloğu & TİTCK Yeşil Reçete">1. İlaç / Etkin Madde & Marka (FDA)</th>
+            <th style="min-width:145px; text-align:center;" title="R₁–R₈ ağırlıklı toplam ilaç tedarik riski">Toplam Risk Puanı (R<sub>total</sub>)</th>
             <th title="Veri Seti: ABD FDA Drug Shortages Veri Tabanı">2. FDA Kriz Durumu (FDA)</th>
             <th style="min-width:145px;" title="Veri Seti: Avrupa İlaç Ajansı (EMA) Resmi Kriz Kataloğu">3. EMA Kriz Durumu (EMA)</th>
             <th style="min-width:165px; padding:12px 14px;" title="Veri Seti: CMS Part D 15 Aylık Reçete Talebi (Claims) ve R₂ S_D Skoru">
@@ -6997,12 +7017,19 @@ function renderRiskCriteriaDrugTableOnly() {
             const r5Drug = calculateDrugR5Score(r);
             const r7Drug = calculateDrugR7Score(r);
             const r8Drug = calculateDrugR8Score(r);
+            const totalRisk = calculateDrugTotalRiskScore(r);
             return `
               <tr data-id="${r.id}" class="selectable ${isSelected ? 'selected' : ''}" style="cursor:pointer;" onclick="detail('${r.id}')">
                 <td style="text-align:center; font-weight:700; color:#64748b; font-size:11.5px; vertical-align:top; padding:14px 8px;">
                   ${seq}
                 </td>
                 ${renderDrugCell(r)}
+                <td style="min-width:145px; text-align:center; vertical-align:top; padding:14px 12px;">
+                  <div style="display:inline-flex; flex-direction:column; align-items:center; gap:4px; min-width:100px; padding:8px 10px; border-radius:9px; background:#eff6ff; border:1px solid #bfdbfe;">
+                    <strong style="font-size:20px; color:#1d4ed8; line-height:1;">${totalRisk.score.toFixed(2)}</strong>
+                    <span style="font-size:10px; color:#475569; font-weight:700;">/ 100 · R<sub>total</sub></span>
+                  </div>
+                </td>
                 <td style="vertical-align:top; padding:14px 12px;">${r.statusBadgeHtml}</td>
                 <td style="vertical-align:top; padding:14px 12px;">${renderEmaCrisisStatusCell(r)}</td>
                 ${renderMedicareCells(r, true)}
