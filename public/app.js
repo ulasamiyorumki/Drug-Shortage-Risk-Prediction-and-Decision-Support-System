@@ -3439,7 +3439,7 @@ async function shortagePageV2(
 
     page.innerHTML = header('Tedarik Sıkıntısı Analizi', headerSub) + guide + `
       <!-- 🔍 FİLTRELEME VE TOTAL BULUNAN İLAÇ SONUÇLARI BİLGİ KARTI (BAŞTA GÖSTERİM) -->
-      <div class="glass panel v2-results-summary-card">
+      <div class="glass panel v2-results-summary-card" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
           <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
             <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg, #0284c7, #0369a1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 4px 12px rgba(2,132,199,0.28);">
