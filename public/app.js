@@ -3543,38 +3543,6 @@ async function shortagePageV2(
         </div>
       </div>
 
-      <!-- 🌐 KÜRESEL ÇAPRAZ KRİZ (FDA ∩ EMA ORTAK 17 MOLEKÜL) TRANSATLANTİK BANNER -->
-      <div class="glass panel" style="margin-top:14px; background:linear-gradient(135deg, rgba(2, 132, 199, 0.08), rgba(99, 102, 241, 0.08)); border:1.5px solid #38bdf8; border-radius:14px; padding:16px 20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-          <div style="flex:1; min-width:300px;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="font-size:24px;">🌐</span>
-              <h2 style="margin:0; font-size:16px; font-family:Outfit; color:#0369a1; font-weight:800;">
-                Küresel Çapraz Kriz Entegrasyonu: FDA ∩ EMA Ortak 17 Molekül (Tek Kalemde Birleşik)
-              </h2>
-              <span class="badge" style="background:#0284c7; color:#fff; font-size:11px; font-weight:800; padding:2px 8px;">
-                Transatlantik Kriz Analizi
-              </span>
-            </div>
-            <div style="font-size:12.5px; color:#334155; margin-top:6px; line-height:1.5;">
-              Amerikan FDA (1.587 kayıt) ve Avrupa EMA (85 kayıt) veri tabanları taranarak <b>17 ortak kritik molekül</b> (22 EMA bildirimi ve 243 FDA kriz kaydı) tek kalemde birleştirilmiştir.
-              <b>3 molekülde çift taraflı aktif kritik kriz (Risk 95)</b>, <b>4 molekülde kısmi aktif kriz</b> tespit edilmiş olup tüm formülasyon ve monopol durumları eşleştirilmiştir.
-            </div>
-          </div>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button class="button" onclick="setShortageV2Source('cross_fda_ema'); setShortageV2GreenFilter('');" style="background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#0284c7; color:#fff; font-weight:700; padding:10px 20px; font-size:12.5px; display:inline-flex; align-items:center; gap:8px; box-shadow:0 3px 10px rgba(2,132,199,0.35); border-radius:10px; cursor:pointer;" title="Tıkla: FDA ve EMA ortak krizindeki 17 molekülün birleşik tablosunu aç">
-              🌐 KÜRESEL ÇAPRAZ KRİZ ANALİZİNE GEÇ (17 Molekül) →
-            </button>
-            <a href="/fda_ema_matched_shortages.json" target="_blank" download="fda_ema_matched_shortages.json" class="button secondary" style="padding:9px 14px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Birleşik JSON veri setini indir">
-              📥 JSON İndir
-            </a>
-            <a href="/fda_ema_matched_shortages.csv" target="_blank" download="fda_ema_matched_shortages.csv" class="button secondary" style="padding:9px 14px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Birleşik CSV veri setini indir">
-              📊 CSV İndir
-            </a>
-          </div>
-        </div>
-      </div>
-
       <!-- 🟢 TÜM YEŞİL REÇETELİLER MASTER FİLTRE & BİLGİ BANDI -->
       <div class="glass panel green-master-banner">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
