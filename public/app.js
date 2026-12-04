@@ -12106,7 +12106,65 @@ function renderEmptyRiskCriteriaDashboard(title) {
 }
 
 function riskCriteriaEqualPage() {
-  renderEmptyRiskCriteriaDashboard('Risk Analiz Kriterleri Eşit Dağılım');
+  const criteria = riskCriteriaState.criteria;
+  const equalWeight = 100 / criteria.length;
+  const equalTotal = criteria.reduce((sum, c) => sum + (Number(c.score) || 0), 0) / (criteria.length || 1);
+  const tier = getCriteriaRiskTier(equalTotal);
+  const guide = guideBanner(
+    'R₁–R₈ kriterlerinin eşit ağırlıkla değerlendirildiği karşılaştırma dashboardudur.',
+    'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
+    'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
+  );
+
+  page.innerHTML = header('Risk Analiz Kriterleri Eşit Dağılım', 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
+    <section class="glass panel" style="padding:24px; margin-bottom:24px;">
+      <div class="panel-head" style="margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">R₁–R₈ Eşit Ağırlık Dağılımı</h2>
+          <p style="margin:0; color:var(--muted); font-size:13px;">Tüm kriterlerin ağırlığı eşitlenmiştir: <b>%12,5 (0,125)</b>.</p>
+        </div>
+        <span class="badge resolved" style="font-size:13px; padding:8px 14px;">∑ Ağırlık: %100</span>
+      </div>
+
+      <div class="dsrds-crit-grid">
+        ${criteria.map(c => `
+          <div class="dsrds-crit-btn" style="border-color:${c.colorBorder}; background:linear-gradient(180deg, #ffffff 0%, ${c.colorBg} 100%); cursor:default;">
+            <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
+              <div class="dsrds-crit-badge" style="background:${c.colorGradient}; box-shadow:0 4px 14px ${c.color}40;">${c.symbol}</div>
+              <div class="dsrds-crit-text">
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+                  <span style="font-size:15px;">${c.icon}</span>
+                  <div class="dsrds-crit-title" style="color:#0f2942;">${esc(c.name)}</div>
+                </div>
+                <div class="dsrds-crit-sub" style="color:#5a7590;">${esc(c.nameEn)}</div>
+              </div>
+            </div>
+            <div class="dsrds-crit-meta">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="dsrds-crit-pill-weight" style="background:${c.colorBg}; color:${c.color}; border:1px solid ${c.colorBorder};">%${equalWeight.toFixed(1)} <small style="font-weight:700; opacity:0.85;">(0.125)</small></span>
+                <span style="font-size:11.5px; font-weight:800; background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:3px 8px; border-radius:8px;">${c.symbol}: <b style="color:${c.color};">${Number(c.score).toFixed(1)}</b></span>
+              </div>
+              <span class="dsrds-crit-pill-action" style="border-color:${c.colorBorder}; color:${c.color};">Eşit katkı: ${(Number(c.score) * 0.125).toFixed(2)} ➔</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="glass panel" style="padding:24px; margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; background:linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%); border:2px solid #187ce5; border-radius:16px; padding:22px 28px;">
+        <div>
+          <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">EŞİT AĞIRLIKLI TOPLAM RİSK PUANI</span>
+          <div style="font-size:34px; font-weight:800; color:${tier.color}; font-family:Outfit; margin-top:2px;">${equalTotal.toFixed(2)} <span style="font-size:16px; color:var(--muted); font-weight:500;">/ 100</span></div>
+        </div>
+        <div style="text-align:center;">
+          <span style="font-size:11px; font-weight:800; color:var(--muted); display:block; margin-bottom:5px;">RİSK SEVİYESİ</span>
+          <span style="background:${tier.bg}; color:${tier.color}; border:1.5px solid ${tier.border}; padding:7px 20px; border-radius:22px; font-weight:800; font-size:14px; display:inline-block;">${tier.label}</span>
+        </div>
+        <div style="text-align:right; color:var(--blue); font-weight:800; font-size:20px;">8 × %12,5 = %100</div>
+      </div>
+    </section>
+  `;
 }
 
 function riskCriteriaOhalPage() {
