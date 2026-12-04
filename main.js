@@ -146,6 +146,20 @@ app.get('/api/cross-shortages', (_req, res) => {
   res.json({ total: crossRows.length, rows: crossRows });
 });
 
+app.get('/api/shortage-reasons', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT DISTINCT TRIM(shortage_reason) reason
+      FROM drug_records
+      WHERE shortage_reason IS NOT NULL AND TRIM(shortage_reason) <> ''
+      ORDER BY reason
+    `);
+    res.json({ reasons: rows.map(row => row.reason).filter(Boolean) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get('/api/records', async (req, res, next) => {
   try {
     const source = safeSource(req.query.source);
@@ -299,6 +313,14 @@ app.get('/api/records', async (req, res, next) => {
         if (req.query.status) {
           const stLow = String(req.query.status).toLowerCase();
           fdaRows = fdaRows.filter(r => (r.shortage_status || '').toLowerCase() === stLow);
+        }
+        if (req.query.reason) {
+          const reason = String(req.query.reason).trim();
+          if (reason === 'Belirtilmemiş' || reason === 'Not available') {
+            fdaRows = fdaRows.filter(r => !String(r.shortage_reason || '').trim() || String(r.shortage_reason).trim() === 'Not available');
+          } else {
+            fdaRows = fdaRows.filter(r => String(r.shortage_reason || '').toLowerCase().includes(reason.toLowerCase()) || String(r.search_text || '').toLowerCase().includes(reason.toLowerCase()));
+          }
         }
         const total = fdaRows.length;
         const paginated = fdaRows.slice((page - 1) * limit, page * limit);
