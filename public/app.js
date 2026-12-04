@@ -839,16 +839,18 @@ async function recordsPage(mode = 'datasets') {
       api(`/api/records?page=${state.page}&limit=25${source}${query}${reason}`),
       isExplorer ? api('/api/shortage-reasons').catch(() => ({ reasons: [] })) : Promise.resolve({ reasons: [] })
     ]);
-    const reasonOptions = [...new Set([
-      ...(reasonData.reasons || []),
-      ...Object.values(shortageReasonsMap),
-      'Belirtilmemiş'
-    ])].sort((a, b) => a.localeCompare(b, 'tr'));
+    const reasonOptions = new Map((reasonData.reasons || []).map(item => {
+      const reason = typeof item === 'string' ? item : item.reason;
+      return [reason, typeof item === 'string' ? null : item.count];
+    }));
+    Object.values(shortageReasonsMap).forEach(reason => { if (!reasonOptions.has(reason)) reasonOptions.set(reason, null); });
+    if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', null);
+    const sortedReasonOptions = [...reasonOptions.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
     page.innerHTML = header(isExplorer ? 'İlaç İnceleyici' : 'Veri Kümesi İnceleyici', isExplorer ? 'Bir ilacı seçin; kaynaklardaki bütün ilişkili bilgileri aynı yerde görün.' : 'Kaynak dosyalarını açmadan kayıtları süzün ve ayrıntılarını inceleyin.') + guide + `
       <section class="glass panel">
         <div class="controls" style="margin-bottom:14px">
           ${!isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Veri Kaynağı: <select id="sourceSelect">${Object.entries(sourceNames).map(([k, v]) => `<option value="${k}" ${k === state.dataset ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
-          ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Sıkıntı Nedeni: <select id="reasonSelect"><option value="">Tüm sıkıntı nedenleri</option>${reasonOptions.map(item => `<option value="${esc(item)}" ${item === state.reason ? 'selected' : ''}>${esc(item)}</option>`).join('')}</select></label>` : ''}
+          ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Sıkıntı Nedeni: <select id="reasonSelect"><option value="">Tüm sıkıntı nedenleri</option>${sortedReasonOptions.map(([item, count]) => `<option value="${esc(item)}" ${item === state.reason ? 'selected' : ''}>${esc(item)}${count != null ? ` · ${Number(count).toLocaleString('tr-TR')} ilaç` : ''}</option>`).join('')}</select></label>` : ''}
         </div>
         <div class="data-table">
           <table>
