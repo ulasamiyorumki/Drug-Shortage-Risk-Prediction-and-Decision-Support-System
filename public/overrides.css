@@ -23,15 +23,15 @@
    1. DESKTOP BASE (Default ≥ 901px)
    ========================================================================== */
 .demand-surface {
-    background: rgba(202, 237, 248, .62);
-    backdrop-filter: blur(24px) saturate(145%);
-    -webkit-backdrop-filter: blur(24px) saturate(145%);
-    border-color: rgba(255, 255, 255, .78);
+    background: rgba(177, 225, 242, .58);
+    backdrop-filter: blur(32px) saturate(155%);
+    -webkit-backdrop-filter: blur(32px) saturate(155%);
+    border-color: rgba(210, 246, 255, .88);
 }
 .demand-surface .data-table {
-    background: rgba(255, 255, 255, .38);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(205, 239, 250, .42);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 .app-shell {
     display: grid;
