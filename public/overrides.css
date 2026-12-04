@@ -1309,7 +1309,12 @@ th:hover {
     border-radius: 8px;
     padding: 6px 10px;
     max-width: 250px;
+    width: 100%;
+    box-sizing: border-box;
     line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .v2-reason-chip.alert-zero {
     background: #fef2f2;
@@ -1320,6 +1325,9 @@ th:hover {
     font-weight: 700;
     color: #0f172a;
     display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .v2-reason-chip.alert-zero .v2-reason-tr {
     color: #991b1b;
@@ -1328,6 +1336,9 @@ th:hover {
     font-size: 10.5px;
     color: #64748b;
     display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* Tablodaki Mühendislik Aksiyonu Hücresi */
@@ -2054,6 +2065,9 @@ th:hover {
     border-bottom: 1px solid #e2e8f0;
     vertical-align: top;
     font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .dsrds-drug-table tr:hover {
