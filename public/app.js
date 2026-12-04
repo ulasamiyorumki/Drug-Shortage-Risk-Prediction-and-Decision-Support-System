@@ -12036,7 +12036,6 @@ const routes = {
   datasets: () => recordsPage('datasets'),
   eda,
   sources,
-  riskmodel: riskModelPage,
   logistics: logisticsPage,
   simulator: simulatorPage
 };
