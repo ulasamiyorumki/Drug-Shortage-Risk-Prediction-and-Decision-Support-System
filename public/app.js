@@ -2259,7 +2259,7 @@ function renderActionCell(r) {
   return `
     <div style="display:flex; flex-direction:column; gap:6px;">
       <div><span class="risk-pill ${r.riskTier}">${r.riskTierLabel} (${r.riskScore})</span></div>
-      <div class="v2-action-cell">
+    <div class="v2-action-cell" style="width:220px; max-width:220px; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; word-break:break-word;">
         <div class="v2-action-title">
           <span>⚡</span> <span>${esc(r.action || 'Rutin Tedarik İzleme')}</span>
         </div>

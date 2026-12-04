@@ -1347,12 +1347,20 @@ th:hover {
     align-items: center;
     gap: 4px;
 }
+.v2-action-cell .v2-action-title span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
 .v2-action-cell .v2-action-desc {
     font-size: 10.5px;
     color: #475569;
     margin-top: 3px;
     line-height: 1.35;
     display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* FDA Terapötik Kategori & Bulunabilirlik Rozetleri */
