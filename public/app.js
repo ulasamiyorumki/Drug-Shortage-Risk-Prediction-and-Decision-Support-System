@@ -1105,6 +1105,9 @@ function scopedTable(rows, emptyText) {
 let currentShortageQuery = '', currentShortageStatus = '';
 let currentSupplierQuery = '';
 let currentDemandQuery = '';
+let currentDemandCmsRows = [];
+let currentDemandCmsPage = 1;
+const demandPageSize = 20;
 
 async function fetchAllRecords(source, query = '') {
   const queryParam = query ? `&q=${encodeURIComponent(query)}` : '';
@@ -1117,17 +1120,20 @@ async function fetchAllRecords(source, query = '') {
   return { ...first, rows: [first.rows, ...pages.map(page => page.rows)].flat() };
 }
 
-function cmsDemandTable(rows, emptyText) {
+function cmsDemandTable(rows, emptyText, pageNo = 1) {
   if (!rows.length) return `<p class="empty notice">${emptyText}</p>`;
   const number = value => value == null || value === '' ? '—' : Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
-  return `<div class="data-table"><table><thead><tr><th>İlaç / Ürün</th><th>Yıl</th><th>Reçete Talebi</th><th>Harcama ($)</th><th>Yararlanıcı</th><th>Dozaj Birimi</th></tr></thead><tbody>${rows.map(r => {
+  const totalPages = Math.max(1, Math.ceil(rows.length / demandPageSize));
+  const page = Math.min(Math.max(1, pageNo), totalPages);
+  const visibleRows = rows.slice((page - 1) * demandPageSize, page * demandPageSize);
+  return `<div class="data-table"><table><thead><tr><th>İlaç / Ürün</th><th>Yıl</th><th>Reçete Talebi</th><th>Harcama ($)</th><th>Yararlanıcı</th><th>Dozaj Birimi</th></tr></thead><tbody>${visibleRows.map(r => {
     const raw = r.raw_json || {};
     const claims = raw['Total Claims'] ?? raw['Total Claims.1'] ?? raw.total_claims;
     const spending = raw['Total Spending'] ?? raw['Total Spending.1'] ?? raw.total_spending;
     const beneficiaries = raw['Total  Beneficiaries'] ?? raw['Total Beneficiaries'] ?? raw['Total  Beneficiaries.1'];
     const dosageUnits = raw['Total Dosage Units'] ?? raw['Total Dosage Units.1'];
     return `<tr data-id="${r.id}" class="selectable"><td class="drug-cell"><b>${esc(label(r))}</b><small>${esc(r.brand_name || '—')}</small></td><td>${esc(r.report_year || '—')}</td><td><b>${number(claims)}</b></td><td><b>$${number(spending)}</b></td><td>${number(beneficiaries)}</td><td>${number(dosageUnits)}</td></tr>`;
-  }).join('')}</tbody></table></div>`;
+  }).join('')}</tbody></table></div><div class="pagination"><span>${((page - 1) * demandPageSize) + 1}–${Math.min(page * demandPageSize, rows.length)} / ${rows.length.toLocaleString('tr-TR')} kayıt</span><div><button class="button secondary" id="cmsDemandPrev" ${page === 1 ? 'disabled' : ''}>← Önceki</button><button class="button secondary" id="cmsDemandNext" ${page === totalPages ? 'disabled' : ''}>Sonraki →</button></div></div>`;
 }
 
 async function shortagePage(query = '', status = '') {
@@ -4204,15 +4210,19 @@ async function demandPage(query = '') {
   page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + '<div class="empty glass">Kayıtlar yükleniyor…</div>';
   try {
     const [trend, cms, va] = await Promise.all([api('/api/analytics/demand'), fetchAllRecords('CMS Medicare Part D', query), fetchAllRecords('VA Contracts', query)]);
+    currentDemandCmsRows = cms.rows;
+    currentDemandCmsPage = 1;
     page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + `
       <section class="glass panel demand-surface">
         <h2>CMS Medicare Part D · Yıllara Göre Talep Yoğunluğu</h2>${chart(trend.years)}
         <section style="display:flex; flex-direction:column; gap:20px; margin-top:20px">
-          <article><h2>CMS Reçete Talebi ve Harcama Verileri · ${cms.total.toLocaleString('tr-TR')}</h2>${cmsDemandTable(cms.rows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.')}</article>
+          <article><h2>CMS Reçete Talebi ve Harcama Verileri · ${cms.total.toLocaleString('tr-TR')}</h2><div id="cmsDemandTableWrap">${cmsDemandTable(cms.rows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.', currentDemandCmsPage)}</div></article>
           <article><h2>Kamu Sözleşme Fiyatı Eşleşmeleri · ${va.total.toLocaleString('tr-TR')}</h2>${scopedTable(va.rows, 'Bu aramayla sözleşme kaydı bulunamadı.')}</article>
         </section>
       </section>`;
     bindDetails();
+    document.querySelector('#cmsDemandPrev')?.addEventListener('click', () => { currentDemandCmsPage--; document.querySelector('#cmsDemandTableWrap').innerHTML = cmsDemandTable(currentDemandCmsRows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.', currentDemandCmsPage); bindDetails(); });
+    document.querySelector('#cmsDemandNext')?.addEventListener('click', () => { currentDemandCmsPage++; document.querySelector('#cmsDemandTableWrap').innerHTML = cmsDemandTable(currentDemandCmsRows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.', currentDemandCmsPage); bindDetails(); });
   } catch (error) { page.innerHTML = header('Talep & Maliyet Analizi', '') + guide + dbMessage(error); }
 }
 
