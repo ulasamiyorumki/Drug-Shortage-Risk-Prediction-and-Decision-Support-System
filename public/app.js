@@ -7340,6 +7340,10 @@ window.getV2Green400Records = getV2Green400Records;
 window.calculateOverallRiskScores = calculateOverallRiskScores;
 window.getMedicareDataMatch = getMedicareDataMatch;
 window.exportRiskCriteriaMatrixCSV = exportRiskCriteriaMatrixCSV;
+window.handleEqualRiskDrugSearch = handleEqualRiskDrugSearch;
+window.handleEqualRiskDrugPage = handleEqualRiskDrugPage;
+window.handleEqualRiskDrugPageSize = handleEqualRiskDrugPageSize;
+window.handleEqualRiskDrugSort = handleEqualRiskDrugSort;
 
 window.handleRiskCriteriaDrugSearch = handleRiskCriteriaDrugSearch;
 window.handleRiskCriteriaDrugStatusFilter = handleRiskCriteriaDrugStatusFilter;
@@ -12105,6 +12109,82 @@ function renderEmptyRiskCriteriaDashboard(title) {
   `;
 }
 
+let equalRiskDrugQuery = '';
+let equalRiskDrugPage = 1;
+let equalRiskDrugPageSize = 25;
+let equalRiskDrugSort = 'desc';
+let equalRiskDrugLoading = false;
+
+function calculateEqualDrugTotalRiskScore(record) {
+  const result = calculateDrugTotalRiskScore(record);
+  const values = Object.values(result.scores || {}).map(Number).filter(Number.isFinite);
+  const score = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+  return { ...result, score: Math.round(score * 100) / 100 };
+}
+
+function renderEqualRiskDrugTable() {
+  const tableWrap = document.getElementById('equalRiskDrugTableWrap');
+  const paginationWrap = document.getElementById('equalRiskDrugPaginationWrap');
+  const countBadge = document.getElementById('equalRiskDrugCount');
+  if (!tableWrap || !paginationWrap) return;
+
+  let records = getV2Green400Records();
+  const allCount = records.length;
+  const query = equalRiskDrugQuery.trim().toLowerCase();
+  if (query) records = records.filter(r => [r.generic_name, r.brand_name, r.manufacturer, r.vendor, r.ndc].some(v => String(v || '').toLowerCase().includes(query)));
+  records.sort((a, b) => {
+    const diff = calculateEqualDrugTotalRiskScore(a).score - calculateEqualDrugTotalRiskScore(b).score;
+    return equalRiskDrugSort === 'asc' ? diff : -diff;
+  });
+  const totalPages = Math.max(1, Math.ceil(records.length / equalRiskDrugPageSize));
+  equalRiskDrugPage = Math.min(equalRiskDrugPage, totalPages);
+  const start = (equalRiskDrugPage - 1) * equalRiskDrugPageSize;
+  const rows = records.slice(start, start + equalRiskDrugPageSize);
+  if (countBadge) countBadge.textContent = `${records.length} / ${allCount} İlaç`;
+
+  tableWrap.innerHTML = rows.length ? `
+    <div class="data-table" style="background:#fff; border-radius:12px; border:1.5px solid #bcdcfa; overflow-x:auto;">
+      <table class="dsrds-drug-table" style="min-width:1450px; width:100%;">
+        <thead><tr>
+          <th style="width:45px; text-align:center;">#</th>
+          <th style="min-width:250px;">İlaç / Etkin Madde & Marka</th>
+          <th style="min-width:150px; text-align:center;">Eşit Ağırlıklı Toplam Risk</th>
+          ${[1,2,3,4,5,6,7,8].map(id => `<th style="min-width:110px; text-align:center;">R<sub>${id}</sub></th>`).join('')}
+        </tr></thead>
+        <tbody>${rows.map((r, index) => {
+          const result = calculateEqualDrugTotalRiskScore(r);
+          const tier = getCriteriaRiskTier(result.score);
+          return `<tr class="selectable" onclick="detail('${esc(r.id)}')">
+            <td style="text-align:center; font-weight:700; color:#64748b;">${start + index + 1}</td>
+            <td style="vertical-align:top;">${renderDrugCell(r)}</td>
+            <td style="text-align:center; vertical-align:top;">
+              <div style="display:inline-flex; flex-direction:column; align-items:center; gap:4px; min-width:108px; padding:8px 10px; border-radius:9px; background:${tier.bg}; border:1px solid ${tier.border};">
+                <strong style="font-size:20px; color:${tier.color}; line-height:1;">${result.score.toFixed(2)}</strong>
+                <span style="font-size:10px; color:${tier.color}; font-weight:800;">${tier.label}</span>
+              </div>
+            </td>
+            ${[1,2,3,4,5,6,7,8].map(id => `<td style="text-align:center; vertical-align:top; font-weight:800; color:#1d4ed8;">${Number(result.scores[id] || 0).toFixed(1)}<small style="display:block; color:#64748b; font-weight:600;">%12,5 katkı</small></td>`).join('')}
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+  ` : `<div style="padding:42px; text-align:center; background:#fff; border-radius:12px;">İlaç kaydı bulunamadı.</div>`;
+
+  paginationWrap.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
+    <span style="font-size:12px; color:var(--muted); font-weight:600;">${records.length ? `${start + 1}–${Math.min(start + equalRiskDrugPageSize, records.length)} / ${records.length}` : '0 kayıt'}</span>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button type="button" class="button secondary" style="font-size:11px; padding:6px 12px;" onclick="handleEqualRiskDrugPage(${equalRiskDrugPage - 1})" ${equalRiskDrugPage <= 1 ? 'disabled' : ''}>← Önceki</button>
+      <span style="font-size:12px; font-weight:700; padding:0 8px;">${equalRiskDrugPage} / ${totalPages}</span>
+      <button type="button" class="button secondary" style="font-size:11px; padding:6px 12px;" onclick="handleEqualRiskDrugPage(${equalRiskDrugPage + 1})" ${equalRiskDrugPage >= totalPages ? 'disabled' : ''}>Sonraki →</button>
+    </div>
+  </div>`;
+}
+
+function handleEqualRiskDrugSearch(value) { equalRiskDrugQuery = value || ''; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
+function handleEqualRiskDrugPage(pageNumber) { equalRiskDrugPage = Math.max(1, Number(pageNumber) || 1); renderEqualRiskDrugTable(); }
+function handleEqualRiskDrugPageSize(value) { equalRiskDrugPageSize = Number(value) || 25; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
+function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 'asc' ? 'asc' : 'desc'; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
+
 function riskCriteriaEqualPage() {
   const criteria = riskCriteriaState.criteria;
   const equalWeight = 100 / criteria.length;
@@ -12115,6 +12195,13 @@ function riskCriteriaEqualPage() {
     'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
     'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
   );
+
+  if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
+    if (!equalRiskDrugLoading) {
+      equalRiskDrugLoading = true;
+      ensureV2FdaDataLoaded().then(() => { equalRiskDrugLoading = false; if (location.hash === '#riskcriteriaequal') riskCriteriaEqualPage(); });
+    }
+  }
 
   page.innerHTML = header('Risk Analiz Kriterleri Eşit Dağılım', 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
@@ -12164,7 +12251,27 @@ function riskCriteriaEqualPage() {
         <div style="text-align:right; color:var(--blue); font-weight:800; font-size:20px;">8 × %12,5 = %100</div>
       </div>
     </section>
+
+    <section class="glass panel" id="equalRiskDrugSection" style="padding:24px; margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
+        <div>
+          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">400 Yeşil Reçeteli İlacın Eşit Ağırlıklı Risk Puanları <span id="equalRiskDrugCount" class="badge resolved" style="font-size:12px; padding:4px 10px;">Yükleniyor…</span></h2>
+          <p style="margin:0; color:var(--muted); font-size:13px;">Her ilaç için R₁–R₈ puanları yeniden hesaplanır ve toplam puan <b>(R₁ + … + R₈) / 8</b> formülüyle bulunur.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" placeholder="İlaç, üretici veya NDC ara…" value="${esc(equalRiskDrugQuery)}" oninput="handleEqualRiskDrugSearch(this.value)" style="height:34px; width:220px; padding:0 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px;">
+          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px;" onclick="handleEqualRiskDrugSort('asc')">↑ Azdan Çoğa</button>
+          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px;" onclick="handleEqualRiskDrugSort('desc')">↓ Çoktan Aza</button>
+          <select onchange="handleEqualRiskDrugPageSize(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;">
+            <option value="25">25 Kayıt</option><option value="50">50 Kayıt</option><option value="100">100 Kayıt</option><option value="400">Tümü (400)</option>
+          </select>
+        </div>
+      </div>
+      <div id="equalRiskDrugTableWrap"><div style="padding:42px; text-align:center;">${equalRiskDrugLoading ? '400 ilaç verisi yükleniyor…' : 'İlaç verisi hazırlanıyor…'}</div></div>
+      <div id="equalRiskDrugPaginationWrap"></div>
+    </section>
   `;
+  renderEqualRiskDrugTable();
 }
 
 function riskCriteriaOhalPage() {
