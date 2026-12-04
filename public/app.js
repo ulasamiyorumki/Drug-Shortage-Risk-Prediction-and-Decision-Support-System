@@ -6730,7 +6730,7 @@ function getFilteredV2GreenDrugs() {
 function handleRiskCriteriaDrugSort(direction) {
   riskCriteriaDrugSort = direction === 'asc' ? 'asc' : 'desc';
   riskCriteriaDrugPage = 1;
-  if (location.hash === '#riskcriteriaequal') {
+  if (location.hash === '#riskcriteriaequal' || location.hash === '#riskcriteriaohal') {
     // Eşit Dağılım sayfasında yalnızca tabloyu yeniden çiz; sayfa yönünü
     // değiştirmeden %12,5 eşit ağırlık modunu koru.
     riskCriteriaDrugScoreMode = 'equal';
@@ -12115,13 +12115,13 @@ let equalOpenCriterionId = null;
 
 function enterEqualCriterion(id) {
   equalOpenCriterionId = Number(id);
-  riskCriteriaEqualPage();
+  location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function leaveEqualCriterion() {
   equalOpenCriterionId = null;
-  riskCriteriaEqualPage();
+  location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -12233,7 +12233,7 @@ function handleEqualRiskDrugPage(pageNumber) { equalRiskDrugPage = Math.max(1, N
 function handleEqualRiskDrugPageSize(value) { equalRiskDrugPageSize = Number(value) || 25; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
 function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 'asc' ? 'asc' : 'desc'; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
 
-function riskCriteriaEqualPage() {
+function renderEqualDistributionDashboard(pageTitle) {
   riskCriteriaDrugScoreMode = 'equal';
   const criteria = riskCriteriaState.criteria;
   if (equalOpenCriterionId !== null) {
@@ -12253,11 +12253,11 @@ function riskCriteriaEqualPage() {
   if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
     if (!equalRiskDrugLoading) {
       equalRiskDrugLoading = true;
-      ensureV2FdaDataLoaded().then(() => { equalRiskDrugLoading = false; if (location.hash === '#riskcriteriaequal') riskCriteriaEqualPage(); });
+      ensureV2FdaDataLoaded().then(() => { equalRiskDrugLoading = false; if (location.hash === '#riskcriteriaequal') riskCriteriaEqualPage(); else if (location.hash === '#riskcriteriaohal') riskCriteriaOhalPage(); });
     }
   }
 
-  page.innerHTML = header('Risk Analiz Kriterleri Eşit Dağılım', 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
+  page.innerHTML = header(pageTitle, 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
       <div class="panel-head" style="margin-bottom:16px;">
         <div>
@@ -12312,7 +12312,11 @@ function riskCriteriaEqualPage() {
 }
 
 function riskCriteriaOhalPage() {
-  renderEmptyRiskCriteriaDashboard('Risk Analiz Kriterleri OHAL');
+  renderEqualDistributionDashboard('Risk Analiz Kriterleri OHAL');
+}
+
+function riskCriteriaEqualPage() {
+  renderEqualDistributionDashboard('Risk Analiz Kriterleri Eşit Dağılım');
 }
 
 // 7. YÖNLENDİRİCİ (ROUTER) & ETKİLEŞİMLER
