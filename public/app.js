@@ -2256,8 +2256,9 @@ function renderReasonCell(r) {
 }
 
 function renderActionCell(r) {
-  const displayScore = riskCriteriaDrugScoreMode === 'equal' ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
-  const displayTier = riskCriteriaDrugScoreMode === 'equal' ? getCriteriaRiskTier(displayScore) : null;
+  const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal';
+  const displayScore = scenarioMode ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
+  const displayTier = scenarioMode ? getCriteriaRiskTier(displayScore) : null;
   const tierClass = displayTier ? (displayScore >= 75 ? 'high' : displayScore >= 50 ? 'med' : 'low') : r.riskTier;
   const tierLabel = displayTier ? displayTier.label : r.riskTierLabel;
   return `
@@ -4506,7 +4507,7 @@ function enterCriterion(id) {
 }
 
 function leaveCriterion() {
-  if (riskCriteriaDrugScoreMode === 'equal') {
+  if (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') {
     equalOpenCriterionId = null;
     riskCriteriaEqualPage();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4573,7 +4574,7 @@ function updateSubCriterionWeight(critId, subId, weight) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.weight = Math.max(0, Math.min(100, Number(weight) || 0));
-    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -4583,7 +4584,7 @@ function updateSubCriterionScore(critId, subId, score) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.score = Math.max(0, Math.min(100, Number(score) || 0));
-    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -4619,7 +4620,7 @@ function applySubScoreToMainCriterion(critId) {
   if (typeof alert === 'function') {
     alert(`✓ "${crit.name}" kriteri için S_D tabanlı risk puanı (${crit.symbol} = ${crit.score}/100) ana denkleme başarıyla aktarıldı.`);
   }
-  riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
+  (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
 }
 
 function clearSubCriteriaOfCriterion(critId) {
@@ -4627,7 +4628,7 @@ function clearSubCriteriaOfCriterion(critId) {
   if (!crit) return;
   if (confirm(`"${crit.name}" (${crit.symbol}) kriterinin içindeki tüm alt göstergeleri silip içini tamamen boşaltmak istediğinize emin misiniz?`)) {
     crit.subCriteria = [];
-    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -6678,6 +6679,14 @@ function getV2Green400Records() {
 }
 
 let riskCriteriaDrugScoreMode = 'default';
+const ohalRiskWeights = { 1: 8, 2: 14, 3: 17, 4: 25, 5: 12, 6: 8, 7: 8, 8: 8 };
+
+function getScenarioRiskWeight(id) {
+  if (riskCriteriaDrugScoreMode === 'ohal') return ohalRiskWeights[id] || 0;
+  if (riskCriteriaDrugScoreMode === 'equal') return 12.5;
+  const criterion = riskCriteriaState.criteria.find(c => c.id === Number(id));
+  return Number(criterion?.weight) || 0;
+}
 
 function calculateDrugTotalRiskScore(r) {
   const altCount = getAlternativeManufacturers(r).length;
@@ -6691,8 +6700,8 @@ function calculateDrugTotalRiskScore(r) {
     7: calculateDrugR7Score(r).score,
     8: calculateDrugR8Score(r).score
   };
-  const score = riskCriteriaDrugScoreMode === 'equal'
-    ? Object.values(scores).reduce((sum, value) => sum + (Number(value) || 0), 0) / 8
+  const score = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal'
+    ? Object.entries(scores).reduce((sum, [id, value]) => sum + getScenarioRiskWeight(id) * (Number(value) || 0), 0) / 100
     : (() => {
         const totalWeight = riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0) || 100;
         return riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0) * (Number(scores[c.id]) || 0), 0) / totalWeight;
@@ -6731,9 +6740,8 @@ function handleRiskCriteriaDrugSort(direction) {
   riskCriteriaDrugSort = direction === 'asc' ? 'asc' : 'desc';
   riskCriteriaDrugPage = 1;
   if (location.hash === '#riskcriteriaequal' || location.hash === '#riskcriteriaohal') {
-    // Eşit Dağılım sayfasında yalnızca tabloyu yeniden çiz; sayfa yönünü
-    // değiştirmeden %12,5 eşit ağırlık modunu koru.
-    riskCriteriaDrugScoreMode = 'equal';
+    // Senaryo sayfasında yalnızca tabloyu yeniden çiz ve aktif ağırlık setini koru.
+    riskCriteriaDrugScoreMode = location.hash === '#riskcriteriaohal' ? 'ohal' : 'equal';
     renderRiskCriteriaDrugTableOnly();
   } else {
     riskCriteriaPage();
@@ -6926,8 +6934,9 @@ function exportRiskCriteriaGreenDrugsCSV() {
     const ema = getEmaCrisisMatch(r);
     const altCount = Number(r.alternative_manufacturers_count) || (r.alternative_manufacturers ? r.alternative_manufacturers.length : 0);
     const altNames = Array.isArray(r.alternative_manufacturers) ? r.alternative_manufacturers.join(', ') : '';
-    const exportScore = riskCriteriaDrugScoreMode === 'equal' ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
-    const exportTier = riskCriteriaDrugScoreMode === 'equal' ? getCriteriaRiskTier(exportScore).label : (r.riskTierLabel || '');
+    const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal';
+    const exportScore = scenarioMode ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
+    const exportTier = scenarioMode ? getCriteriaRiskTier(exportScore).label : (r.riskTierLabel || '');
     return [
       i + 1,
       r.id,
@@ -12150,8 +12159,8 @@ function renderEqualCriterionDetail(c) {
 
 function renderEqualCriterionNativeDetail(c) {
   const equalCriterion = JSON.parse(JSON.stringify(c));
-  equalCriterion.weight = 12.5;
-  equalCriterion.weightDec = 0.125;
+  equalCriterion.weight = getScenarioRiskWeight(equalCriterion.id);
+  equalCriterion.weightDec = equalCriterion.weight / 100;
   if (equalCriterion.id === 1) return renderCriterion1DetailPage(equalCriterion);
   if (equalCriterion.id === 2) return renderCriterion2DetailPage(equalCriterion);
   if (equalCriterion.id === 3) return renderCriterion3DetailPage(equalCriterion);
@@ -12234,20 +12243,20 @@ function handleEqualRiskDrugPageSize(value) { equalRiskDrugPageSize = Number(val
 function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 'asc' ? 'asc' : 'desc'; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
 
 function renderEqualDistributionDashboard(pageTitle) {
-  riskCriteriaDrugScoreMode = 'equal';
+  const isOhal = pageTitle.includes('OHAL');
+  riskCriteriaDrugScoreMode = isOhal ? 'ohal' : 'equal';
   const criteria = riskCriteriaState.criteria;
   if (equalOpenCriterionId !== null) {
     const selected = criteria.find(c => c.id === equalOpenCriterionId) || criteria[0];
     renderEqualCriterionNativeDetail(selected);
     return;
   }
-  const equalWeight = 100 / criteria.length;
-  const equalTotal = criteria.reduce((sum, c) => sum + (Number(c.score) || 0), 0) / (criteria.length || 1);
-  const tier = getCriteriaRiskTier(equalTotal);
+  const scenarioTotal = criteria.reduce((sum, c) => sum + getScenarioRiskWeight(c.id) * (Number(c.score) || 0), 0) / 100;
+  const tier = getCriteriaRiskTier(scenarioTotal);
   const guide = guideBanner(
-    'R₁–R₈ kriterlerinin eşit ağırlıkla değerlendirildiği karşılaştırma dashboardudur.',
-    'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
-    'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
+    isOhal ? 'R₁–R₈ kriterlerinin OHAL ağırlıklarıyla değerlendirildiği kriz senaryosu dashboardudur.' : 'R₁–R₈ kriterlerinin eşit ağırlıkla değerlendirildiği karşılaştırma dashboardudur.',
+    isOhal ? 'OHAL senaryosunda tedarik, üretim ve kriz etkisi kriterleri farklı önceliklerle toplam puana katkı verir.' : 'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
+    isOhal ? 'OHAL ağırlıklarının 400 yeşil reçeteli ilacın risk puanlarına etkisini inceleyin.' : 'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
   );
 
   if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
@@ -12257,12 +12266,12 @@ function renderEqualDistributionDashboard(pageTitle) {
     }
   }
 
-  page.innerHTML = header(pageTitle, 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
+  page.innerHTML = header(pageTitle, isOhal ? 'R₁–R₈ kriterleri OHAL senaryosu ağırlıklarıyla hesaplanır.' : 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
       <div class="panel-head" style="margin-bottom:16px;">
         <div>
-          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">R₁–R₈ Eşit Ağırlık Dağılımı</h2>
-          <p style="margin:0; color:var(--muted); font-size:13px;">Tüm kriterlerin ağırlığı eşitlenmiştir: <b>%12,5 (0,125)</b>.</p>
+          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">${isOhal ? 'R₁–R₈ OHAL Ağırlık Dağılımı' : 'R₁–R₈ Eşit Ağırlık Dağılımı'}</h2>
+          <p style="margin:0; color:var(--muted); font-size:13px;">${isOhal ? 'OHAL ağırlıkları: R₁ %8 · R₂ %14 · R₃ %17 · R₄ %25 · R₅ %12 · R₆–R₈ %8.' : 'Tüm kriterlerin ağırlığı eşitlenmiştir: %12,5 (0,125).'}</p>
         </div>
         <span class="badge resolved" style="font-size:13px; padding:8px 14px;">∑ Ağırlık: %100</span>
       </div>
@@ -12282,10 +12291,10 @@ function renderEqualDistributionDashboard(pageTitle) {
             </div>
             <div class="dsrds-crit-meta">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span class="dsrds-crit-pill-weight" style="background:${c.colorBg}; color:${c.color}; border:1px solid ${c.colorBorder};">%${equalWeight.toFixed(1)} <small style="font-weight:700; opacity:0.85;">(0.125)</small></span>
+                <span class="dsrds-crit-pill-weight" style="background:${c.colorBg}; color:${c.color}; border:1px solid ${c.colorBorder};">%${getScenarioRiskWeight(c.id).toFixed(1)} <small style="font-weight:700; opacity:0.85;">(${(getScenarioRiskWeight(c.id) / 100).toFixed(3)})</small></span>
                 <span style="font-size:11.5px; font-weight:800; background:#ffffff; color:#334155; border:1px solid #cbd5e1; padding:3px 8px; border-radius:8px;">${c.symbol}: <b style="color:${c.color};">${Number(c.score).toFixed(1)}</b></span>
               </div>
-              <span class="dsrds-crit-pill-action" style="border-color:${c.colorBorder}; color:${c.color};">Eşit katkı: ${(Number(c.score) * 0.125).toFixed(2)} ➔</span>
+              <span class="dsrds-crit-pill-action" style="border-color:${c.colorBorder}; color:${c.color};">Katkı: ${(Number(c.score) * getScenarioRiskWeight(c.id) / 100).toFixed(2)} ➔</span>
             </div>
           </button>
         `).join('')}
@@ -12295,14 +12304,14 @@ function renderEqualDistributionDashboard(pageTitle) {
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; background:linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%); border:2px solid #187ce5; border-radius:16px; padding:22px 28px;">
         <div>
-          <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">EŞİT AĞIRLIKLI TOPLAM RİSK PUANI</span>
-          <div style="font-size:34px; font-weight:800; color:${tier.color}; font-family:Outfit; margin-top:2px;">${equalTotal.toFixed(2)} <span style="font-size:16px; color:var(--muted); font-weight:500;">/ 100</span></div>
+          <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${isOhal ? 'OHAL AĞIRLIKLI TOPLAM RİSK PUANI' : 'EŞİT AĞIRLIKLI TOPLAM RİSK PUANI'}</span>
+          <div style="font-size:34px; font-weight:800; color:${tier.color}; font-family:Outfit; margin-top:2px;">${scenarioTotal.toFixed(2)} <span style="font-size:16px; color:var(--muted); font-weight:500;">/ 100</span></div>
         </div>
         <div style="text-align:center;">
           <span style="font-size:11px; font-weight:800; color:var(--muted); display:block; margin-bottom:5px;">RİSK SEVİYESİ</span>
           <span style="background:${tier.bg}; color:${tier.color}; border:1.5px solid ${tier.border}; padding:7px 20px; border-radius:22px; font-weight:800; font-size:14px; display:inline-block;">${tier.label}</span>
         </div>
-        <div style="text-align:right; color:var(--blue); font-weight:800; font-size:20px;">8 × %12,5 = %100</div>
+        <div style="text-align:right; color:var(--blue); font-weight:800; font-size:16px;">${isOhal ? '8 + 14 + 17 + 25 + 12 + 8 + 8 + 8 = %100' : '8 × %12,5 = %100'}</div>
       </div>
     </section>
 
