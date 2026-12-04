@@ -3668,7 +3668,7 @@ async function shortagePageV2(
       </section>
 
       <section class="grid main-grid">
-        <article class="glass panel">
+        <article class="glass panel" style="display:none;">
           <div class="panel-head">
             <h2>Öne Çıkan Sıkıntı Nedenleri & FDA Sonuçları</h2>
             <span class="source-tag">FDA Kriz Kayıtları (${summary.reasons.length} Kök Neden)</span>
