@@ -11800,8 +11800,13 @@ function riskCriteriaPage() {
 
   const allGreenRecords = getV2Green400Records();
   const selectedDrug = riskCriteriaSelectedDrugId ? allGreenRecords.find(r => String(r.id) === String(riskCriteriaSelectedDrugId)) : null;
+  const guide = guideBanner(
+    'İlaç tedarik riskini 8 ana kriter ve bunların alt göstergeleriyle ölçen karar destek dashboardudur.',
+    'Her kriter; finansal, operasyonel, lojistik, talep ve tedarik kırılganlığını ayrı bir risk puanına dönüştürür. Ağırlıklar toplam risk puanını belirler.',
+    'Bir kriter kartına girerek alt göstergeleri inceleyin, ağırlıkları düzenleyin ve hesaplanan puanı toplam risk denklemine aktarın.'
+  );
 
-  page.innerHTML = header('Toplam İlaç Kıtlığı Risk Puanı (DSRDS)', '8 ana risk kriteri, ondalık ağırlıklı toplam risk denklemi ve kriter bazlı alt hesaplama mimarisi.') + `
+  page.innerHTML = header('Toplam İlaç Kıtlığı Risk Puanı (DSRDS)', '8 ana risk kriteri, ondalık ağırlıklı toplam risk denklemi ve kriter bazlı alt hesaplama mimarisi.') + guide + `
     <!-- 1. BÖLÜM: 8 ADET GERÇEK BUTON ŞEKLİNDE KRİTERLER -->
     <section class="glass panel" style="margin-bottom: 24px; padding: 24px;">
       <div class="panel-head" style="margin-bottom: 6px;">
