@@ -12057,7 +12057,6 @@ function riskCriteriaPage() {
 const routes = {
   dashboard,
   explorer,
-  shortages: shortagePage,
   shortagesv2: shortagePageV2,
   riskcriteria: riskCriteriaPage,
   demand: demandPage,
