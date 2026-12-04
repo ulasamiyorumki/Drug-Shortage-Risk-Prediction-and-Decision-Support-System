@@ -837,7 +837,17 @@ async function recordsPage(mode = 'datasets') {
   try {
     const [data, reasonData] = await Promise.all([
       api(`/api/records?page=${state.page}&limit=25${source}${query}${reason}`),
-      isExplorer ? api('/api/shortage-reasons').catch(() => ({ reasons: [] })) : Promise.resolve({ reasons: [] })
+      isExplorer ? Promise.all([
+        api('/api/records?source=Drug%20Shortages&page=1&limit=2000').catch(() => ({ rows: [] })),
+        api('/api/records?source=EMA%20Shortages&page=1&limit=2000').catch(() => ({ rows: [] }))
+      ]).then(([fda, ema]) => {
+        const counts = new Map();
+        [...(fda.rows || []), ...(ema.rows || [])].forEach(row => {
+          const reason = String(row.shortage_reason || '').trim() || 'Belirtilmemiş';
+          counts.set(reason, (counts.get(reason) || 0) + 1);
+        });
+        return { reasons: [...counts].map(([reason, count]) => ({ reason, count })) };
+      }) : Promise.resolve({ reasons: [] })
     ]);
     const reasonOptions = new Map((reasonData.reasons || []).map(item => {
       const reason = typeof item === 'string' ? item : item.reason;
