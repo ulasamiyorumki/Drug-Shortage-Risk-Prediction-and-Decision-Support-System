@@ -3407,11 +3407,15 @@ async function shortagePageV2(
       });
     }
 
-    const greenImportZeroCount = turkeyGreenMeds.filter(m => m.origin.includes('İTHAL') && m.localEquivCount === 0).length;
-    const greenActiveCount = turkeyGreenMeds.filter(m => m.fdaShortage.includes('Active')).length;
-    const greenLocalCount = turkeyGreenMeds.filter(m => m.origin.includes('İMAL')).length;
-    // Master yeşil reçete filtresi FDA'nin işaretli 400 kayıtlık veri kümesini kullanır.
-    const greenPortfolioCount = getV2Green400Records().length || 400;
+    // Master yeşil reçete paneli FDA'nin işaretli 400 kayıtlık veri kümesini kullanır.
+    const greenPortfolioRecords = getV2Green400Records();
+    const greenPortfolioCount = greenPortfolioRecords.length || 400;
+    const greenImportZeroCount = greenPortfolioRecords.filter(r =>
+      (r.greenData?.origin || '').includes('İTHAL') && r.greenData?.localEquivCount === 0 ||
+      String(r.shortage_reason || '').includes('Tek İthal Bağımlılığı') || /unavailable/i.test(r.availability || '')
+    ).length;
+    const greenActiveCount = greenPortfolioRecords.filter(r => String(r.shortage_status || '').toLowerCase() === 'current').length;
+    const greenOtherCount = greenPortfolioRecords.filter(r => String(r.shortage_status || '').toLowerCase() !== 'current').length;
 
     // Anlık filtrelenmiş analitik metrikler
     const filteredCriticalCount = filtered.filter(r => r.riskScore >= 75).length;
@@ -3596,11 +3600,11 @@ async function shortagePageV2(
           </div>
           <div class="green-stat-card ${currentShortageV2GreenFilter === 'local_prod' ? 'active' : ''}" style="border-left:4px solid #10b981;" onclick="setShortageV2GreenFilter('local_prod')" title="Tıkla: Yerli imalat güvencesindeki yeşil reçeteleri filtrele">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:11.5px; font-weight:700; color:#047857;">🟢 Yerli İmalat Güvencesi</span>
-              <span class="badge" style="background:#d1fae5; color:#047857; font-size:10px; font-weight:800;">Ulusal Güvence</span>
+              <span style="font-size:11.5px; font-weight:700; color:#047857;">🟢 Diğer Yeşil Reçete Kayıtları</span>
+              <span class="badge" style="background:#d1fae5; color:#047857; font-size:10px; font-weight:800;">Aktif Olmayan</span>
             </div>
-            <div style="font-size:20px; font-weight:800; color:#0f172a; margin-top:4px;">${greenLocalCount} İlaç</div>
-            <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.35;">Diazepam, Tramadol, Pregabalin, Biperiden vb.</div>
+            <div style="font-size:20px; font-weight:800; color:#0f172a; margin-top:4px;">${greenOtherCount} İlaç</div>
+            <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.35;">Aktif FDA krizi dışındaki yeşil reçete kayıtları.</div>
           </div>
         </div>
       </div>
@@ -3722,7 +3726,7 @@ async function shortagePageV2(
               </button>
             </div>
             <div style="font-size:12px; color:#334155; margin-bottom:12px; line-height:1.45;">
-              T.C. Sağlık Bakanlığı TİTCK ve SGK Ek-4/A resmi yeşil reçete listesiyle: Türkiye'de yerli alternatifi olmayan (%100 ithal) yeşil reçete ilaçları, FDA krizinde olmasalar dahi ulusal seviyede <b>kritik tedarik kırılganlığına (0 Muadil)</b> sahiptir.
+              FDA'nin <b>400 yeşil reçeteli ilaç kaydı</b> üzerinden; ithal bağımlılığı, aktif kriz ve aktif olmayan kayıtlar aynı veri kümesinden hesaplanır.
             </div>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
               <div class="green-stat-card ${currentShortageV2GreenFilter === 'import_zero' ? 'active' : ''}" style="border-left:4px solid #e11d48;" onclick="setShortageV2GreenFilter('import_zero')" title="Tıkla: İthal bağımlısı (0 muadil) yeşil reçeteleri filtrele">
@@ -3735,10 +3739,10 @@ async function shortagePageV2(
                 <div style="font-size:20px; font-weight:800; color:#0f172a; margin-top:2px;">${greenActiveCount} İlaç</div>
                 <div style="font-size:11px; color:#64748b; margin-top:2px;">Klonazepam (Rivotril), Lorazepam (Ativan), Midazolam, vb.</div>
               </div>
-              <div class="green-stat-card ${currentShortageV2GreenFilter === 'local_prod' ? 'active' : ''}" style="border-left:4px solid #10b981;" onclick="setShortageV2GreenFilter('local_prod')" title="Tıkla: Yerli imalat güvencesindeki yeşil reçeteleri filtrele">
-                <div style="font-size:11.5px; font-weight:700; color:#047857;">🟢 Yerli İmalat Güvencesi</div>
-                <div style="font-size:20px; font-weight:800; color:#0f172a; margin-top:2px;">${greenLocalCount} İlaç</div>
-                <div style="font-size:11px; color:#64748b; margin-top:2px;">Diazepam, Tramadol, Pregabalin, Biperiden vb.</div>
+              <div class="green-stat-card" style="border-left:4px solid #10b981;" title="400 kayıtlık veri kümesindeki aktif olmayan yeşil reçete kayıtları">
+                <div style="font-size:11.5px; font-weight:700; color:#047857;">🟢 Diğer Yeşil Reçete Kayıtları</div>
+                <div style="font-size:20px; font-weight:800; color:#0f172a; margin-top:2px;">${greenOtherCount} İlaç</div>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">Aktif FDA krizi dışındaki yeşil reçete kayıtları.</div>
               </div>
             </div>
           </div>
