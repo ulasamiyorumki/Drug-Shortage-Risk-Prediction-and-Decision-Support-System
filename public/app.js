@@ -12328,6 +12328,10 @@ function riskCriteriaEqualPage() {
   renderEqualDistributionDashboard('Risk Analiz Kriterleri Eşit Dağılım');
 }
 
+function scenarioComparisonPage() {
+  renderEmptyRiskCriteriaDashboard('Senaryo Karşılaştırma');
+}
+
 // 7. YÖNLENDİRİCİ (ROUTER) & ETKİLEŞİMLER
 // ==========================================================================
 const routes = {
@@ -12337,6 +12341,7 @@ const routes = {
   riskcriteria: riskCriteriaPage,
   riskcriteriaequal: riskCriteriaEqualPage,
   riskcriteriaohal: riskCriteriaOhalPage,
+  scenariocomparison: scenarioComparisonPage,
   suppliers: supplierPage,
   comparison,
   datasets: () => recordsPage('datasets'),
