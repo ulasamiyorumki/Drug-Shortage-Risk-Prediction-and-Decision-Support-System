@@ -6725,7 +6725,10 @@ function handleRiskCriteriaDrugSort(direction) {
   riskCriteriaDrugSort = direction === 'asc' ? 'asc' : 'desc';
   riskCriteriaDrugPage = 1;
   if (location.hash === '#riskcriteriaequal') {
-    riskCriteriaEqualPage();
+    // Eşit Dağılım sayfasında yalnızca tabloyu yeniden çiz; sayfa yönünü
+    // değiştirmeden %12,5 eşit ağırlık modunu koru.
+    riskCriteriaDrugScoreMode = 'equal';
+    renderRiskCriteriaDrugTableOnly();
   } else {
     riskCriteriaPage();
   }
