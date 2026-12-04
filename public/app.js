@@ -4680,6 +4680,7 @@ let riskCriteriaDrugPage = 1;
 let riskCriteriaDrugPageSize = 25;
 let riskCriteriaSelectedDrugId = null;
 let riskCriteriaFdaLoading = false;
+let riskCriteriaDrugSort = 'desc';
 
 async function ensureV2FdaDataLoaded() {
   if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
@@ -6711,6 +6712,12 @@ function getFilteredV2GreenDrugs() {
   return records;
 }
 
+function handleRiskCriteriaDrugSort(direction) {
+  riskCriteriaDrugSort = direction === 'asc' ? 'asc' : 'desc';
+  riskCriteriaDrugPage = 1;
+  riskCriteriaPage();
+}
+
 function applyDrugToRiskCriteria(drugId) {
   const records = getV2Green400Records();
   const d = records.find(r => String(r.id) === String(drugId));
@@ -6944,6 +6951,11 @@ function renderRiskCriteriaDrugTableOnly() {
 
   const allRecords = getV2Green400Records();
   const filtered = getFilteredV2GreenDrugs();
+  filtered.sort((a, b) => {
+    const aScore = calculateDrugTotalRiskScore(a).score;
+    const bScore = calculateDrugTotalRiskScore(b).score;
+    return riskCriteriaDrugSort === 'asc' ? aScore - bScore : bScore - aScore;
+  });
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / riskCriteriaDrugPageSize));
   if (riskCriteriaDrugPage > totalPages) riskCriteriaDrugPage = totalPages;
@@ -7286,6 +7298,9 @@ function renderRiskCriteriaDrugSection() {
         </div>
 
         <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:12px; color:var(--muted); font-weight:600;">Toplam Risk:</span>
+          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px; font-weight:700; ${riskCriteriaDrugSort === 'asc' ? 'background:#dbeafe; color:#1d4ed8; border-color:#93c5fd;' : ''}" onclick="handleRiskCriteriaDrugSort('asc')" title="Toplam risk puanını düşükten yükseğe sırala">↑ Azdan Çoğa</button>
+          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px; font-weight:700; ${riskCriteriaDrugSort === 'desc' ? 'background:#dbeafe; color:#1d4ed8; border-color:#93c5fd;' : ''}" onclick="handleRiskCriteriaDrugSort('desc')" title="Toplam risk puanını yüksekten düşüğe sırala">↓ Çoktan Aza</button>
           <span style="font-size:12px; color:var(--muted); font-weight:600;">Sayfa Başı:</span>
           <select style="height:32px; padding:0 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:11.5px; font-weight:700;" onchange="handleRiskCriteriaDrugPageSize(this.value)">
             <option value="25" ${riskCriteriaDrugPageSize === 25 ? 'selected' : ''}>25 Kayıt</option>
@@ -7331,6 +7346,7 @@ window.handleRiskCriteriaDrugStatusFilter = handleRiskCriteriaDrugStatusFilter;
 window.handleRiskCriteriaDrugRiskFilter = handleRiskCriteriaDrugRiskFilter;
 window.handleRiskCriteriaDrugPage = handleRiskCriteriaDrugPage;
 window.handleRiskCriteriaDrugPageSize = handleRiskCriteriaDrugPageSize;
+window.handleRiskCriteriaDrugSort = handleRiskCriteriaDrugSort;
 window.clearRiskCriteriaDrugFilters = clearRiskCriteriaDrugFilters;
 window.applyDrugToRiskCriteria = applyDrugToRiskCriteria;
 window.clearSelectedRiskDrug = clearSelectedRiskDrug;
