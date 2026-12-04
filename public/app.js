@@ -4506,6 +4506,12 @@ function enterCriterion(id) {
 }
 
 function leaveCriterion() {
+  if (riskCriteriaDrugScoreMode === 'equal') {
+    equalOpenCriterionId = null;
+    riskCriteriaEqualPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   riskCriteriaState.currentOpenCriterionId = null;
   riskCriteriaPage();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4567,7 +4573,7 @@ function updateSubCriterionWeight(critId, subId, weight) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.weight = Math.max(0, Math.min(100, Number(weight) || 0));
-    riskCriteriaPage();
+    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
   }
 }
 
@@ -4577,7 +4583,7 @@ function updateSubCriterionScore(critId, subId, score) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.score = Math.max(0, Math.min(100, Number(score) || 0));
-    riskCriteriaPage();
+    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
   }
 }
 
@@ -4613,7 +4619,7 @@ function applySubScoreToMainCriterion(critId) {
   if (typeof alert === 'function') {
     alert(`✓ "${crit.name}" kriteri için S_D tabanlı risk puanı (${crit.symbol} = ${crit.score}/100) ana denkleme başarıyla aktarıldı.`);
   }
-  riskCriteriaPage();
+  riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
 }
 
 function clearSubCriteriaOfCriterion(critId) {
@@ -4621,7 +4627,7 @@ function clearSubCriteriaOfCriterion(critId) {
   if (!crit) return;
   if (confirm(`"${crit.name}" (${crit.symbol}) kriterinin içindeki tüm alt göstergeleri silip içini tamamen boşaltmak istediğinize emin misiniz?`)) {
     crit.subCriteria = [];
-    riskCriteriaPage();
+    riskCriteriaDrugScoreMode === 'equal' ? riskCriteriaEqualPage() : riskCriteriaPage();
   }
 }
 
@@ -12172,6 +12178,21 @@ function renderEqualCriterionDetail(c) {
   `;
 }
 
+function renderEqualCriterionNativeDetail(c) {
+  const equalCriterion = JSON.parse(JSON.stringify(c));
+  equalCriterion.weight = 12.5;
+  equalCriterion.weightDec = 0.125;
+  if (equalCriterion.id === 1) return renderCriterion1DetailPage(equalCriterion);
+  if (equalCriterion.id === 2) return renderCriterion2DetailPage(equalCriterion);
+  if (equalCriterion.id === 3) return renderCriterion3DetailPage(equalCriterion);
+  if (equalCriterion.id === 4) return renderCriterion4DetailPage(equalCriterion);
+  if (equalCriterion.id === 5) return renderCriterion5DetailPage(equalCriterion);
+  if (equalCriterion.id === 6) return renderCriterion6DetailPage(equalCriterion);
+  if (equalCriterion.id === 7) return renderCriterion7DetailPage(equalCriterion);
+  if (equalCriterion.id === 8) return renderCriterion8DetailPage(equalCriterion);
+  renderEqualCriterionDetail(equalCriterion);
+}
+
 function calculateEqualDrugTotalRiskScore(record) {
   const result = calculateDrugTotalRiskScore(record);
   const values = Object.values(result.scores || {}).map(Number).filter(Number.isFinite);
@@ -12247,7 +12268,7 @@ function riskCriteriaEqualPage() {
   const criteria = riskCriteriaState.criteria;
   if (equalOpenCriterionId !== null) {
     const selected = criteria.find(c => c.id === equalOpenCriterionId) || criteria[0];
-    renderEqualCriterionDetail(selected);
+    renderEqualCriterionNativeDetail(selected);
     return;
   }
   const equalWeight = 100 / criteria.length;
