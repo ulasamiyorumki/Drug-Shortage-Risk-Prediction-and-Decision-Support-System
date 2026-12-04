@@ -11984,7 +11984,7 @@ function riskCriteriaPage() {
     </section>
 
     <!-- 3. BÖLÜM: KULLANICININ VERDİĞİ AKADEMİK DEĞİŞKENLER TABLOSU -->
-    <section class="glass panel" style="padding: 24px; margin-bottom: 24px;">
+    <section class="glass panel" style="display:none; padding: 24px; margin-bottom: 24px;">
       <h2 style="margin:0 0 12px; font-size:17px; font-family:Outfit;">3. Kriter Değişkenleri, Anlamları ve Ağırlık Dağılımı</h2>
       <div class="data-table" style="background:#ffffff; border-radius:12px; border:1.5px solid #bcdcfa; overflow:hidden;">
         <table>
