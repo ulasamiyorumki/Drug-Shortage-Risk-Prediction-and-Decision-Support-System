@@ -11908,6 +11908,9 @@ function riskCriteriaPage() {
       <div style="background:#ffffff; border:1.5px solid #bcdcfa; border-radius:14px; padding:18px; margin-bottom:20px;">
         <div style="font-size:12px; font-weight:800; color:var(--ink); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.4px;">
           Denklem Terimlerini Değiştirin (Ağırlıklar w<sub>i</sub> ve Puanlar R<sub>i</sub>):
+          <span style="display:inline-block; margin-left:10px; padding:4px 9px; border-radius:7px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; text-transform:none; letter-spacing:0;">
+            🎯 ${selectedDrug ? `Seçili ilaç: <b>${esc(selectedDrug.brand_name || selectedDrug.generic_name || 'İlaç kaydı')}</b>` : 'Henüz bir ilaç seçilmedi'}
+          </span>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;">
           ${riskCriteriaState.criteria.map(c => {
