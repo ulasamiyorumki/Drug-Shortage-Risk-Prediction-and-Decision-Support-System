@@ -12036,7 +12036,6 @@ const routes = {
   datasets: () => recordsPage('datasets'),
   eda,
   sources,
-  cases: casesPage,
   riskmodel: riskModelPage,
   logistics: logisticsPage,
   simulator: simulatorPage
@@ -12150,7 +12149,6 @@ function syncSearchPlaceholder() {
   else if (hash === 'shortages') input.placeholder = 'FDA Tedarik Sıkıntılarında ara (İlaç, marka, NDC…)';
   else if (hash === 'suppliers') input.placeholder = 'Sözleşmelerde tedarikçi veya ilaç ara…';
   else if (hash === 'demand') input.placeholder = 'Talep ve fiyat verilerinde ara…';
-  else if (hash === 'cases') input.placeholder = 'Yeşil reçeteli ilaç veya etken madde ara…';
   else input.placeholder = 'İlaç, jenerik ad, marka veya NDC ara…';
 }
 
