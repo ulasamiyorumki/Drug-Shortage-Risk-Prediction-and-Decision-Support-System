@@ -7164,7 +7164,7 @@ function renderRiskCriteriaDrugSection() {
         <div style="text-align:center; padding:40px 20px;">
           <div style="font-size:36px; margin-bottom:12px;">⏳</div>
           <h3 style="margin:0 0 6px; font-size:17px; font-family:Outfit; color:#0f2942;">
-            V2 Yeşil Reçete Kriz Verileri Yükleniyor (400 İlaç)...
+            Yeşil Reçete Kriz Verileri Yükleniyor (400 İlaç)...
           </h3>
           <p style="color:var(--muted); font-size:13px; margin:0 auto; max-width:500px;">
             FDA ve CMS Medicare veri tabanlarındaki 400 yeşil reçeteli ilaç kaydı hazırlanıyor ve senkronize ediliyor. Lütfen birkaç saniye bekleyin...
@@ -7182,7 +7182,7 @@ function renderRiskCriteriaDrugSection() {
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap;">
             <span style="font-size:24px;">🟢</span>
             <h2 style="margin:0; font-size:18px; font-family:Outfit; color:#0f2942;">
-              4. İlaç Bazlı Risk Analiz Veri Kümesi (V2 Yeşil Reçete Kapsamı · 400 İlaç)
+              4. İlaç Bazlı Risk Analiz Veri Kümesi (Yeşil Reçete Kapsamı · 400 İlaç)
             </h2>
             <span class="badge" id="riskCriteriaDrugFilteredCount" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:800; font-size:12px; padding:4px 10px;">
               ${records.length} İlaç
@@ -7197,7 +7197,7 @@ function renderRiskCriteriaDrugSection() {
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <span class="badge" style="background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; font-weight:700; font-size:11px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#22c55e;"></span>
-            V2 ile Canlı Senkronize
+            Canlı Senkronize
           </span>
           <button type="button" class="button" style="font-size:11.5px; padding:8px 16px; font-weight:700; display:inline-flex; align-items:center; gap:6px;" onclick="exportRiskCriteriaGreenDrugsCSV()">
             📥 400 İlacın Verisini İndir (CSV)
