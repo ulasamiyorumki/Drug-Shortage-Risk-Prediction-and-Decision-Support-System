@@ -3410,6 +3410,8 @@ async function shortagePageV2(
     const greenImportZeroCount = turkeyGreenMeds.filter(m => m.origin.includes('İTHAL') && m.localEquivCount === 0).length;
     const greenActiveCount = turkeyGreenMeds.filter(m => m.fdaShortage.includes('Active')).length;
     const greenLocalCount = turkeyGreenMeds.filter(m => m.origin.includes('İMAL')).length;
+    // Master yeşil reçete filtresi FDA'nin işaretli 400 kayıtlık veri kümesini kullanır.
+    const greenPortfolioCount = getV2Green400Records().length || 400;
 
     // Anlık filtrelenmiş analitik metrikler
     const filteredCriticalCount = filtered.filter(r => r.riskScore >= 75).length;
@@ -3552,7 +3554,7 @@ async function shortagePageV2(
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="font-size:22px;">🟢</span>
               <h2 style="margin:0; font-size:16px; font-family:Outfit; color:#065f46; font-weight:800;">
-                Resmi Yeşil Reçete & DEA Kontrollü İlaçlar İzleme Sistemi (${turkeyGreenMeds.length} Etkin Madde & Kombinasyonlar)
+                Resmi Yeşil Reçete & DEA Kontrollü İlaçlar İzleme Sistemi (${greenPortfolioCount} İlaç)
               </h2>
               <span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:11px; font-weight:700;">
                 DEA Schedule II-V & TİTCK Ek-4/A
@@ -3713,10 +3715,10 @@ async function shortagePageV2(
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-size:18px;">🇹🇷</span>
-                <b style="font-size:13.5px; color:#065f46; font-family:Outfit;">Türkiye Yeşil Reçete & Ulusal Tedarik Kriz Dağılımı (${turkeyGreenMeds.length} Ulusal Molekül)</b>
+                <b style="font-size:13.5px; color:#065f46; font-family:Outfit;">Yeşil Reçeteli İlaç & Tedarik Kriz Dağılımı (${greenPortfolioCount} İlaç)</b>
               </div>
               <button class="button" style="padding:5px 14px; font-size:11.5px; font-weight:700;" onclick="setShortageV2GreenFilter('green_only')">
-                🟢 ${turkeyGreenMeds.length} Yeşil Reçeteli İlacı Listele →
+                🟢 ${greenPortfolioCount} Yeşil Reçeteli İlacı Listele →
               </button>
             </div>
             <div style="font-size:12px; color:#334155; margin-bottom:12px; line-height:1.45;">
