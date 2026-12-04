@@ -6667,6 +6667,8 @@ function getV2Green400Records() {
   return enriched.filter(r => r.isGreen);
 }
 
+let riskCriteriaDrugScoreMode = 'default';
+
 function calculateDrugTotalRiskScore(r) {
   const altCount = getAlternativeManufacturers(r).length;
   const scores = {
@@ -6679,10 +6681,12 @@ function calculateDrugTotalRiskScore(r) {
     7: calculateDrugR7Score(r).score,
     8: calculateDrugR8Score(r).score
   };
-  const totalWeight = riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0) || 100;
-  const score = riskCriteriaState.criteria.reduce((sum, c) => {
-    return sum + (Number(c.weight) || 0) * (Number(scores[c.id]) || 0);
-  }, 0) / totalWeight;
+  const score = riskCriteriaDrugScoreMode === 'equal'
+    ? Object.values(scores).reduce((sum, value) => sum + (Number(value) || 0), 0) / 8
+    : (() => {
+        const totalWeight = riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0) || 100;
+        return riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0) * (Number(scores[c.id]) || 0), 0) / totalWeight;
+      })();
   return { score: Math.round(score * 100) / 100, scores };
 }
 
@@ -11607,6 +11611,7 @@ function renderCriterion8DetailPage(c) {
 }
 
 function riskCriteriaPage() {
+  riskCriteriaDrugScoreMode = 'default';
   const { totalWeightPercent, totalWeightDecimal, rTotal, isBalanced } = calculateOverallRiskScores();
   const tier = getCriteriaRiskTier(rTotal);
 
@@ -12186,6 +12191,7 @@ function handleEqualRiskDrugPageSize(value) { equalRiskDrugPageSize = Number(val
 function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 'asc' ? 'asc' : 'desc'; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
 
 function riskCriteriaEqualPage() {
+  riskCriteriaDrugScoreMode = 'equal';
   const criteria = riskCriteriaState.criteria;
   const equalWeight = 100 / criteria.length;
   const equalTotal = criteria.reduce((sum, c) => sum + (Number(c.score) || 0), 0) / (criteria.length || 1);
@@ -12252,26 +12258,9 @@ function riskCriteriaEqualPage() {
       </div>
     </section>
 
-    <section class="glass panel" id="equalRiskDrugSection" style="padding:24px; margin-bottom:24px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:18px;">
-        <div>
-          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">400 Yeşil Reçeteli İlacın Eşit Ağırlıklı Risk Puanları <span id="equalRiskDrugCount" class="badge resolved" style="font-size:12px; padding:4px 10px;">Yükleniyor…</span></h2>
-          <p style="margin:0; color:var(--muted); font-size:13px;">Her ilaç için R₁–R₈ puanları yeniden hesaplanır ve toplam puan <b>(R₁ + … + R₈) / 8</b> formülüyle bulunur.</p>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input type="text" placeholder="İlaç, üretici veya NDC ara…" value="${esc(equalRiskDrugQuery)}" oninput="handleEqualRiskDrugSearch(this.value)" style="height:34px; width:220px; padding:0 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px;">
-          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px;" onclick="handleEqualRiskDrugSort('asc')">↑ Azdan Çoğa</button>
-          <button type="button" class="button secondary" style="font-size:11px; padding:6px 10px;" onclick="handleEqualRiskDrugSort('desc')">↓ Çoktan Aza</button>
-          <select onchange="handleEqualRiskDrugPageSize(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;">
-            <option value="25">25 Kayıt</option><option value="50">50 Kayıt</option><option value="100">100 Kayıt</option><option value="400">Tümü (400)</option>
-          </select>
-        </div>
-      </div>
-      <div id="equalRiskDrugTableWrap"><div style="padding:42px; text-align:center;">${equalRiskDrugLoading ? '400 ilaç verisi yükleniyor…' : 'İlaç verisi hazırlanıyor…'}</div></div>
-      <div id="equalRiskDrugPaginationWrap"></div>
-    </section>
+    ${renderRiskCriteriaDrugSection()}
   `;
-  renderEqualRiskDrugTable();
+  renderRiskCriteriaDrugTableOnly();
 }
 
 function riskCriteriaOhalPage() {
