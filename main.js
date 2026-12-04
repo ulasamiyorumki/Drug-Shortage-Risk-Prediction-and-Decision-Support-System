@@ -151,10 +151,9 @@ app.get('/api/shortage-reasons', async (req, res, next) => {
   let hasDbReasons = false;
   try {
     const [rows] = await pool.query(`
-      SELECT TRIM(shortage_reason) reason, COUNT(*) count
+      SELECT COALESCE(NULLIF(TRIM(shortage_reason), ''), 'Belirtilmemiş') reason, COUNT(*) count
       FROM drug_records
-      WHERE shortage_reason IS NOT NULL AND TRIM(shortage_reason) <> ''
-      GROUP BY TRIM(shortage_reason)
+      GROUP BY COALESCE(NULLIF(TRIM(shortage_reason), ''), 'Belirtilmemiş')
       ORDER BY reason
     `);
     rows.forEach(row => { if (row.reason) reasonCounts.set(row.reason, Number(row.count) || 0); });
@@ -168,7 +167,7 @@ app.get('/api/shortage-reasons', async (req, res, next) => {
       reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1);
     }
   }
-  res.json({ reasons: [...reasonCounts.entries()]
+  res.json({ total: [...reasonCounts.values()].reduce((sum, count) => sum + count, 0), reasons: [...reasonCounts.entries()]
     .map(([reason, count]) => ({ reason, count }))
     .sort((a, b) => a.reason.localeCompare(b.reason, 'tr')) });
 });

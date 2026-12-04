@@ -840,7 +840,7 @@ async function recordsPage(mode = 'datasets') {
   try {
     const [data, reasonData] = await Promise.all([
       api(`/api/records?page=${state.page}&limit=25${source}${query}${reason}`),
-      isExplorer ? api('/api/records?source=Drug%20Shortages&page=1&limit=2000').catch(() => ({ rows: [] })).then(fda => {
+      isExplorer ? api('/api/shortage-reasons').catch(() => null).then(catalog => catalog?.reasons?.length ? catalog : api('/api/records?source=Drug%20Shortages&page=1&limit=2000').then(fda => {
         const counts = new Map();
         (fda.rows || []).forEach(row => {
           let reason = String(row.shortage_reason || '').trim();
@@ -852,11 +852,12 @@ async function recordsPage(mode = 'datasets') {
           value: reason,
           count
         })) };
-      }) : Promise.resolve({ reasons: [] })
+      })) : Promise.resolve({ reasons: [] })
     ]);
     const reasonOptions = new Map((reasonData.reasons || []).map(item => {
-      const reason = typeof item === 'string' ? item : item.reason;
-      return [reason, { value: typeof item === 'string' ? reason : (item.value || reason), count: typeof item === 'string' ? null : item.count }];
+      const rawReason = typeof item === 'string' ? item : item.reason;
+      const reason = rawReason === 'Other' ? 'Aktif Kriz (Diğer Neden)' : rawReason;
+      return [reason, { value: typeof item === 'string' ? rawReason : (item.value || rawReason), count: typeof item === 'string' ? null : item.count }];
     }));
     if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', { value: 'Belirtilmemiş', count: null });
     const sortedReasonOptions = [...reasonOptions.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
