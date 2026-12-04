@@ -192,6 +192,13 @@
 }
 
 /* Tables Desktop */
+.demand-glass {
+    background: rgba(213, 242, 249, .16);
+    border-color: rgba(255, 255, 255, .66);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: 0 30px 75px rgba(23, 81, 129, .20);
+}
 .data-table {
     width: 100%;
     overflow-x: auto;
