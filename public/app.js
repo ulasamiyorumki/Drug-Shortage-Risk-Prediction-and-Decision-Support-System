@@ -3752,7 +3752,7 @@ async function shortagePageV2(
           </div>
         </article>
 
-        <article class="glass panel">
+        <article class="glass panel" style="display:none;">
           <div class="panel-head">
             <h2>FDA Kriz Durumu Dağılımı</h2>
             <span class="source-tag">Eski Sistem Durum Analizi (${summary.status.length} Sınıf)</span>
