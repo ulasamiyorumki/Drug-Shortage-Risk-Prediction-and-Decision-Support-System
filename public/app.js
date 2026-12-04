@@ -12015,16 +12015,7 @@ function riskCriteriaPage() {
       </div>
     </section>
 
-    <!-- 3. BÖLÜM: İLERİDE DOLDURULACAK RİSK ANALİZİ DASHBOARDLARI -->
-    <section class="glass panel" style="min-height:150px; padding:24px; margin-bottom:24px;">
-      <h2 style="margin:0; font-size:18px; font-family:Outfit;">Risk Analiz Kriterleri Eşit Dağılım</h2>
-    </section>
-
-    <section class="glass panel" style="min-height:150px; padding:24px; margin-bottom:24px;">
-      <h2 style="margin:0; font-size:18px; font-family:Outfit;">Risk Analiz Kriterleri OHAL</h2>
-    </section>
-
-    <!-- 4. BÖLÜM: KULLANICININ VERDİĞİ AKADEMİK DEĞİŞKENLER TABLOSU -->
+    <!-- 3. BÖLÜM: KULLANICININ VERDİĞİ AKADEMİK DEĞİŞKENLER TABLOSU -->
     <section class="glass panel" style="display:none; padding: 24px; margin-bottom: 24px;">
       <h2 style="margin:0 0 12px; font-size:17px; font-family:Outfit;">3. Kriter Değişkenleri, Anlamları ve Ağırlık Dağılımı</h2>
       <div class="data-table" style="background:#ffffff; border-radius:12px; border:1.5px solid #bcdcfa; overflow:hidden;">
@@ -12097,7 +12088,7 @@ function riskCriteriaPage() {
       </div>
     </section>
 
-    <!-- 5. BÖLÜM: YEŞİL REÇETE KAPSAMINDAKİ 400 İLAÇ VE RİSK ANALİZ VERİ KÜMESİ -->
+    <!-- 4. BÖLÜM: YEŞİL REÇETE KAPSAMINDAKİ 400 İLAÇ VE RİSK ANALİZ VERİ KÜMESİ -->
     ${renderRiskCriteriaDrugSection()}
   `;
 
@@ -12108,6 +12099,20 @@ function riskCriteriaPage() {
 
 
 // ==========================================================================
+function renderEmptyRiskCriteriaDashboard(title) {
+  page.innerHTML = header(title, 'Risk Analiz Kriterleri dashboardu.') + `
+    <section class="glass panel" style="min-height:320px; padding:24px; margin-bottom:24px;"></section>
+  `;
+}
+
+function riskCriteriaEqualPage() {
+  renderEmptyRiskCriteriaDashboard('Risk Analiz Kriterleri Eşit Dağılım');
+}
+
+function riskCriteriaOhalPage() {
+  renderEmptyRiskCriteriaDashboard('Risk Analiz Kriterleri OHAL');
+}
+
 // 7. YÖNLENDİRİCİ (ROUTER) & ETKİLEŞİMLER
 // ==========================================================================
 const routes = {
@@ -12115,6 +12120,8 @@ const routes = {
   explorer,
   shortagesv2: shortagePageV2,
   riskcriteria: riskCriteriaPage,
+  riskcriteriaequal: riskCriteriaEqualPage,
+  riskcriteriaohal: riskCriteriaOhalPage,
   suppliers: supplierPage,
   comparison,
   datasets: () => recordsPage('datasets'),
