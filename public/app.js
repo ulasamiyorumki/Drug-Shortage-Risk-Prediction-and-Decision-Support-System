@@ -4321,9 +4321,7 @@ const defaultRiskCriteriaData = [
     colorBorder: '#fda4af',
     colorGradient: 'linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)',
     subCriteria: [
-      { id: 1, code: 'S_D', name: 'Kıtlık kayıt süresi göstergesi (İlk İlan – Son Güncelleme)', weight: 50, score: 30.4, dataStatus: 'available' },
-      { id: 2, code: 'S_N', name: 'Önceki kıtlık olaylarının sayısı (Tarihsel Olaylar)', weight: 30, score: 0, dataStatus: 'insufficient' },
-      { id: 3, code: 'S_T', name: 'Kıtlıkların tekrarlanma sıklığı (Tekrarlanma Periyodu)', weight: 20, score: 0, dataStatus: 'insufficient' }
+      { id: 1, code: 'S_D', name: 'Kıtlık kayıt süresi göstergesi (İlk İlan – Son Güncelleme)', weight: 100, score: 30.4, dataStatus: 'available' }
     ]
   },
   {
@@ -4608,14 +4606,8 @@ function applySubScoreToMainCriterion(critId) {
     computedScore = crit.subCriteria.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / crit.subCriteria.length;
   }
   crit.score = Math.round(computedScore * 10) / 10;
-  if (crit.id === 1 && crit.subCriteria.some(s => s.dataStatus === 'insufficient' && (!s.score || s.score === 0))) {
-    if (typeof alert === 'function') {
-      alert(`⚠️ Not: S_N (Önceki olay sayısı) ve S_T (Tekrarlanma sıklığı) henüz veri yetersiz durumdadır.\n\nEksik iki bileşeni 0 kabul etmek riski yapay olarak düşürür (%50 ağırlıklı katkı ile hesaplanan puan: ${crit.score}/100).\n\nYalnızca S_D kayıt süresi göstergesini aktarmak için yukarıdaki "🎯 400 İlacın Ortalama Kayıt Süresi Puanını (S_D) R₁'e Ata" butonunu veya tablodaki bireysel ilaç butonlarını kullanabilirsiniz.`);
-    }
-  } else {
-    if (typeof alert === 'function') {
-      alert(`✓ "${crit.name}" kriteri için hesaplanan alt ağırlıklı risk puanı (${crit.symbol} = ${crit.score}/100) ana denkleme başarıyla aktarıldı.`);
-    }
+  if (typeof alert === 'function') {
+    alert(`✓ "${crit.name}" kriteri için S_D tabanlı risk puanı (${crit.symbol} = ${crit.score}/100) ana denkleme başarıyla aktarıldı.`);
   }
   riskCriteriaPage();
 }
@@ -4714,10 +4706,10 @@ async function ensureV2FdaDataLoaded() {
 
 // ==========================================================================
 // R1 (ÖNCEKİ KITLIKLAR VE SÜREKLİLİK) HESAPLAMA & S_D NORMALİZASYON SİSTEMİ
-// Alt Kriterler: S_D (%50, hesaplanabilir), S_N (%30, veri yetersiz), S_T (%20, veri yetersiz)
+// Alt Kriter: S_D (%100, hesaplanabilir)
 // D_i = Son Güncelleme - İlk İlan (gün)
 // S_D = 100 * (D_i / D_max), D_max = 5378 gün (~14.7 yıl)
-// R_1 = 0.50 * S_D + 0.30 * S_N + 0.20 * S_T
+// R_1 = S_D
 // ==========================================================================
 let r1DrugFilterState = {
   query: '',
@@ -4866,7 +4858,7 @@ function applySingleDrugR1ToCriterion(drugId) {
 
   const drugName = d.generic_name || d.brand_name || 'Seçilen İlaç';
   if (typeof alert === 'function') {
-    alert(`✓ "${drugName}" ilacının kıtlık kayıt süresi (${res.diffDays} gün / ${res.years} yıl) baz alınarak S_D puanı ${res.sdScore}/100 (${res.level}) olarak R₁'e atandı!\n\n(Not: S_N ve S_T bileşenleri veri yetersizliği nedeniyle beklemededir).`);
+    alert(`✓ "${drugName}" ilacının kıtlık kayıt süresi (${res.diffDays} gün / ${res.years} yıl) baz alınarak S_D = R₁ puanı ${res.sdScore}/100 (${res.level}) olarak atandı!`);
   }
 }
 
@@ -4882,7 +4874,7 @@ function applyCollectiveR1ToCriterion() {
   }
   riskCriteriaPage();
   if (typeof alert === 'function') {
-    alert(`✓ 400 yeşil reçeteli ilacın ortalama kıtlık kayıt süresi göstergesi (S_D: ${stats.avgSd}/100, ortalama ${stats.avgDays} gün) R₁ kriterine başarıyla aktarıldı!\n\n(Not: S_N ve S_T bileşenleri veri yetersizliği nedeniyle beklemededir).`);
+    alert(`✓ 400 yeşil reçeteli ilacın ortalama kayıt süresi göstergesi (S_D = R₁: ${stats.avgSd}/100, ortalama ${stats.avgDays} gün) R₁ kriterine aktarıldı!`);
   }
 }
 
@@ -7418,9 +7410,7 @@ window.renderCriterion8DetailPage = renderCriterion8DetailPage;
 function renderCriterion1DetailPage(c) {
   if (!c.subCriteria || c.subCriteria.length === 0) {
     c.subCriteria = [
-      { id: 1, code: 'S_D', name: 'Kıtlık kayıt süresi göstergesi (İlk İlan – Son Güncelleme)', weight: 50, score: c.score || 30.4, dataStatus: 'available' },
-      { id: 2, code: 'S_N', name: 'Önceki kıtlık olaylarının sayısı (Tarihsel Olaylar)', weight: 30, score: 0, dataStatus: 'insufficient' },
-      { id: 3, code: 'S_T', name: 'Kıtlıkların tekrarlanma sıklığı (Tekrarlanma Periyodu)', weight: 20, score: 0, dataStatus: 'insufficient' }
+      { id: 1, code: 'S_D', name: 'Kıtlık kayıt süresi göstergesi (İlk İlan – Son Güncelleme)', weight: 100, score: c.score || 30.4, dataStatus: 'available' }
     ];
   }
 
@@ -7526,7 +7516,7 @@ function renderCriterion1DetailPage(c) {
           <div style="border-left:1.5px solid #fecdd3; padding-left:14px;">
             <small style="display:block; font-size:10px; color:var(--muted); font-weight:800; text-transform:uppercase;">Veri Durumu:</small>
             <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-weight:800; font-size:11px; padding:3px 8px; margin-top:3px; display:inline-block;">
-              🟡 S_D Mevcut (%50) · 2 Bileşen Beklemede
+              🟢 S_D Mevcut (%100) · R₁ = S_D
             </span>
           </div>
         </div>
@@ -7538,7 +7528,7 @@ function renderCriterion1DetailPage(c) {
           1. Metodoloji, Alt Kriterler ve Ağırlık Dağılımı:
         </div>
         <p style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 14px;">
-          <b>R₁</b> kriteri, bir ilacın geçmişte yaşadığı kıtlıkların süresini, sıklığını ve tekrarını değerlendirmeyi amaçlar. Bu ağırlıklar model için önerilen başlangıç tasarımıdır; literatürle doğrulanmış kesin katsayılar değildir.
+          <b>R₁</b> kriteri, FDA kriz kaydının devam ettiği süreyi ölçen tek bir göstergeye dayanır. Bu nedenle R₁, yalnızca hesaplanabilir olan <b>S_D</b> puanına eşittir.
         </p>
 
         <!-- Alt Kriterler Tablosu -->
@@ -7557,7 +7547,7 @@ function renderCriterion1DetailPage(c) {
               <tr>
                 <td style="font-weight:700; color:#0f172a;">Kıtlık kayıt süresi göstergesi</td>
                 <td style="text-align:center; font-weight:800; color:#e11d48; font-family:'DM Mono', monospace;">S_D</td>
-                <td style="text-align:center; font-weight:800; color:#e11d48;">%50 (0.50)</td>
+                <td style="text-align:center; font-weight:800; color:#e11d48;">%100 (1.00)</td>
                 <td>
                   <span class="badge" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:800; font-size:11px; padding:4px 9px;">
                     🟢 İlk ilan ve son güncelleme tarihleri mevcut
@@ -7567,7 +7557,7 @@ function renderCriterion1DetailPage(c) {
                   S_D = 100 × (D_i / D_max)
                 </td>
               </tr>
-              <tr>
+              <tr style="display:none;">
                 <td style="font-weight:700; color:#0f172a;">Önceki kıtlık olaylarının sayısı</td>
                 <td style="text-align:center; font-weight:800; color:#64748b; font-family:'DM Mono', monospace;">S_N</td>
                 <td style="text-align:center; font-weight:800; color:#64748b;">%30 (0.30)</td>
@@ -7578,7 +7568,7 @@ function renderCriterion1DetailPage(c) {
                 </td>
                 <td style="font-size:12px; color:#64748b;">Tarihsel olay kaydı veri tabanı eklendiğinde devreye girecek</td>
               </tr>
-              <tr>
+              <tr style="display:none;">
                 <td style="font-weight:700; color:#0f172a;">Kıtlıkların tekrarlanma sıklığı</td>
                 <td style="text-align:center; font-weight:800; color:#64748b; font-family:'DM Mono', monospace;">S_T</td>
                 <td style="text-align:center; font-weight:800; color:#64748b;">%20 (0.20)</td>
@@ -7594,7 +7584,7 @@ function renderCriterion1DetailPage(c) {
                 <td style="text-align:center; color:#9f1239;">∑</td>
                 <td style="text-align:center; color:#9f1239;">%100 (1.00)</td>
                 <td colspan="2" style="color:#9f1239; font-size:12px;">
-                  1 Bileşen Hesaplanabilir (%50) · 2 Bileşen Veri Yetersiz (%50)
+                  Tek bileşen hesaplanabilir (%100): R₁ = S_D
                 </td>
               </tr>
             </tbody>
@@ -7622,9 +7612,9 @@ function renderCriterion1DetailPage(c) {
           <div style="background:#fdf2f8; padding:14px 18px; border-radius:10px; border:1.5px solid #fbcfe8;">
             <div style="font-size:11px; font-weight:800; color:#be185d; text-transform:uppercase;">3. R₁ Nihai Denklemi:</div>
             <div style="font-family:'DM Mono', monospace; font-size:15px; font-weight:800; color:#9d174d; margin:6px 0;">
-              R₁ = 0.50 S_D + 0.30 S_N + 0.20 S_T
+              R₁ = S_D
             </div>
-            <div style="font-size:11.5px; color:#831843;">• S_D hesaplanabilir; S_N ve S_T veri yetersiz.</div>
+            <div style="font-size:11.5px; color:#831843;">• R₁ yalnızca S_D kayıt süresi göstergesine bağlıdır.</div>
           </div>
         </div>
 
@@ -7634,7 +7624,7 @@ function renderCriterion1DetailPage(c) {
             <b>⚠️ Önemli Sınırlama (Kıtlık Kayıt Süresi Göstergesi):</b> Bu fark, gerçek kıtlık süresini kesin olarak göstermez. FDA’daki son güncelleme tarihi, kıtlığın sona erdiği tarih değildir. Dolayısıyla bu değişkeni şimdilik <b>“kıtlık kayıt süresi göstergesi”</b> olarak adlandırmak daha doğru olur.
           </div>
           <div style="background:#fef2f2; border-left:4px solid #ef4444; padding:12px 16px; border-radius:0 8px 8px 0; font-size:12.5px; color:#7f1d1d; line-height:1.55;">
-            <b>⚠️ Kritik Metodolojik Kural (Eksik İki Bileşenin Etkisi):</b> Mevcut verilerle yalnızca S_D hesaplanabiliyor. Bu nedenle R1’in tam puanını henüz hesaplamamalıyız; <b>eksik iki bileşeni sıfır kabul etmek riski yapay olarak düşürür</b>. Şimdilik her ilaç için kayıt süresi puanını (S_D) hesaplayıp diğer iki bileşeni “veri yetersiz” olarak işaretliyoruz. Tarihsel olay verileri bulunduğunda aynı formül üzerinden R1 tamamlanacaktır.
+            <b>✅ R₁ Hesaplama Kuralı:</b> R₁ puanı doğrudan S_D değeridir. S_D, ilk ilan tarihi ile son güncelleme tarihi arasındaki gün farkının veri setindeki maksimum süreye göre 0–100 aralığında normalize edilmesiyle hesaplanır.
           </div>
         </div>
       </div>
@@ -7821,27 +7811,26 @@ function renderCriterion1DetailPage(c) {
         </div>
       </div>
 
-      <!-- BÖLÜM 4: KRİTER İÇİ ALT GÖSTERGE SİSTEMİ (R₁ = 0.50 S_D + 0.30 S_N + 0.20 S_T) -->
+      <!-- BÖLÜM 4: R₁ = S_D -->
       <div class="dsrds-boxed-formula" style="margin-bottom: 22px; border-color:#fecdd3;">
         <div style="font-size:11px; font-weight:800; color:#e11d48; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">
           Kriter İçi Matematiksel Alt Gösterge Denklem Sistemi:
         </div>
         <div style="font-family:'DM Mono', monospace, Consolas; font-size:16px; font-weight:800; color:#9f1239; margin:8px 0; background:#fff1f2; padding:12px 16px; border-radius:8px; border:1px solid #fecdd3;">
-          R₁ = [ ∑<sub>j=1</sub><sup>n₁</sup> ( a₁<sub>j</sub> × S₁<sub>j</sub> ) ] / [ ∑<sub>j=1</sub><sup>n₁</sup> a₁<sub>j</sub> ]
+          R₁ = S_D = 100 × (D_i / D_max)
         </div>
         <div style="font-size:12px; color:#475569; line-height:1.6; margin-top:8px;">
           • <b>R₁</b>: Önceki kıtlıklar ve süreklilik kriterinin nihai risk puanı (0–100).<br>
-          • <b>a₁₁ (Kıtlık kayıt süresi göstergesi)</b>: %50 ağırlık · <b>S_D</b> hesaplanabilir puan.<br>
-          • <b>a₁₂ (Önceki olay sayısı)</b>: %30 ağırlık · <b>S_N</b> yeterli veri yok (manuel test değeri girilebilir).<br>
-          • <b>a₁₃ (Tekrarlanma sıklığı)</b>: %20 ağırlık · <b>S_T</b> yeterli veri yok (manuel test değeri girilebilir).<br>
+          • <b>S_D</b>: İlk ilan ile son güncelleme arasındaki kayıt süresinin 0–100 normalize edilmiş puanı.<br>
+          • R₁ hesabında S_D'nin ağırlığı %100'dür.
         </div>
       </div>
 
       <div class="crit-action-bar" style="margin-bottom: 20px;">
-        <button type="button" class="button" style="font-size:12px; padding:9px 18px; font-weight:700; background:#e11d48; border-color:#be123c;" onclick="addSubCriterion(1)">
+        <button type="button" class="button" style="display:none; font-size:12px; padding:9px 18px; font-weight:700; background:#e11d48; border-color:#be123c;" onclick="addSubCriterion(1)">
           ➕ Yeni Alt Gösterge Ekle (S₁<sub>j</sub>)
         </button>
-        <button type="button" class="button secondary" style="font-size:12px; padding:9px 18px; font-weight:700;" onclick="distributeSubWeightsEqually(1)">
+        <button type="button" class="button secondary" style="display:none; font-size:12px; padding:9px 18px; font-weight:700;" onclick="distributeSubWeightsEqually(1)">
           ⚖ Alt Ağırlıkları Eşit Dağıt
         </button>
         <button type="button" class="button secondary" style="font-size:12px; padding:9px 18px; background:#fff1f2; color:#be123c; border-color:#fecdd3; font-weight:700;" onclick="applySubScoreToMainCriterion(1)">
