@@ -147,6 +147,7 @@ app.get('/api/cross-shortages', (_req, res) => {
 });
 
 app.get('/api/shortage-reasons', async (req, res, next) => {
+  const reasons = new Set();
   try {
     const [rows] = await pool.query(`
       SELECT DISTINCT TRIM(shortage_reason) reason
@@ -154,10 +155,15 @@ app.get('/api/shortage-reasons', async (req, res, next) => {
       WHERE shortage_reason IS NOT NULL AND TRIM(shortage_reason) <> ''
       ORDER BY reason
     `);
-    res.json({ reasons: rows.map(row => row.reason).filter(Boolean) });
+    rows.forEach(row => { if (row.reason) reasons.add(row.reason); });
   } catch (error) {
-    next(error);
+    // Static FDA/EMA data keeps the filter usable when the production DB is unavailable.
   }
+  for (const row of [...getFdaShortages(), ...getEmaShortages()]) {
+    const reason = String(row.shortage_reason || '').trim();
+    if (reason) reasons.add(reason);
+  }
+  res.json({ reasons: [...reasons].sort((a, b) => a.localeCompare(b, 'tr')) });
 });
 
 app.get('/api/records', async (req, res, next) => {
