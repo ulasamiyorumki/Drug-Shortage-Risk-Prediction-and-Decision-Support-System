@@ -199,15 +199,6 @@
     box-sizing: border-box;
     border-radius: 12px;
 }
-.demand-card {
-    padding: 16px;
-    border: 1px solid rgba(255, 255, 255, .72);
-    border-radius: 16px;
-    background: rgba(244, 250, 255, .42);
-    box-shadow: 0 12px 30px rgba(38, 106, 166, .10);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-}
 .data-table table {
     width: 100%;
     font-size: 12px;
