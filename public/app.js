@@ -853,7 +853,6 @@ async function recordsPage(mode = 'datasets') {
       const reason = typeof item === 'string' ? item : item.reason;
       return [reason, typeof item === 'string' ? null : item.count];
     }));
-    Object.values(shortageReasonsMap).forEach(reason => { if (!reasonOptions.has(reason)) reasonOptions.set(reason, null); });
     if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', null);
     const sortedReasonOptions = [...reasonOptions.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
     page.innerHTML = header(isExplorer ? 'İlaç İnceleyici' : 'Veri Kümesi İnceleyici', isExplorer ? 'Bir ilacı seçin; kaynaklardaki bütün ilişkili bilgileri aynı yerde görün.' : 'Kaynak dosyalarını açmadan kayıtları süzün ve ayrıntılarını inceleyin.') + guide + `
