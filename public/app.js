@@ -7358,6 +7358,8 @@ window.getV2Green400Records = getV2Green400Records;
 window.calculateOverallRiskScores = calculateOverallRiskScores;
 window.getMedicareDataMatch = getMedicareDataMatch;
 window.exportRiskCriteriaMatrixCSV = exportRiskCriteriaMatrixCSV;
+window.enterEqualCriterion = enterEqualCriterion;
+window.leaveEqualCriterion = leaveEqualCriterion;
 window.handleEqualRiskDrugSearch = handleEqualRiskDrugSearch;
 window.handleEqualRiskDrugPage = handleEqualRiskDrugPage;
 window.handleEqualRiskDrugPageSize = handleEqualRiskDrugPageSize;
@@ -12133,6 +12135,42 @@ let equalRiskDrugPage = 1;
 let equalRiskDrugPageSize = 25;
 let equalRiskDrugSort = 'desc';
 let equalRiskDrugLoading = false;
+let equalOpenCriterionId = null;
+
+function enterEqualCriterion(id) {
+  equalOpenCriterionId = Number(id);
+  riskCriteriaEqualPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function leaveEqualCriterion() {
+  equalOpenCriterionId = null;
+  riskCriteriaEqualPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderEqualCriterionDetail(c) {
+  const subCriteria = Array.isArray(c.subCriteria) ? c.subCriteria : [];
+  const subWeightSum = subCriteria.reduce((sum, s) => sum + (Number(s.weight) || 0), 0);
+  const subScore = subCriteria.length
+    ? (subWeightSum > 0 ? subCriteria.reduce((sum, s) => sum + (Number(s.weight) || 0) * (Number(s.score) || 0), 0) / subWeightSum : subCriteria.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / subCriteria.length)
+    : 0;
+  page.innerHTML = header(`Risk Analiz Kriterleri Eşit Dağılım · ${c.symbol}`, `${c.name} alt kriterleri ve hesaplama bileşenleri.`) + `
+    <section class="glass panel" style="padding:24px; margin-bottom:24px; border-left:6px solid ${c.color}; border-color:${c.colorBorder}; background:linear-gradient(180deg,#fff 0%,${c.colorBg} 100%);">
+      <button type="button" class="button secondary" style="font-size:12px; padding:8px 16px; margin-bottom:18px;" onclick="leaveEqualCriterion()">← Eşit Dağılım Dashboarduna Dön</button>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div class="dsrds-crit-badge" style="width:52px; height:52px; font-size:20px; background:${c.colorGradient};">${c.symbol}</div>
+        <div style="flex:1; min-width:240px;"><h1 style="margin:0; font-size:24px; font-family:Outfit; color:#0f2942;">${c.icon} ${esc(c.name)}</h1><p style="margin:4px 0 0; color:#5a7590; font-style:italic;">${esc(c.nameEn)}</p></div>
+        <span class="badge" style="background:${c.colorBg}; color:${c.color}; border:1px solid ${c.colorBorder}; font-size:15px; padding:9px 14px; font-weight:800;">Eşit ana ağırlık: %12,5</span>
+      </div>
+    </section>
+    <section class="glass panel" style="padding:24px; margin-bottom:24px;">
+      <h2 style="margin:0 0 6px; font-size:19px; font-family:Outfit;">${c.symbol} Alt Kriterleri</h2>
+      <p style="margin:0 0 16px; color:var(--muted); font-size:13px;">Alt kriterler Risk Analiz Kriterleri dashboardundaki yapıdan alınmıştır.</p>
+      ${subCriteria.length ? `<div class="data-table" style="background:#fff; border-radius:12px; border:1.5px solid ${c.colorBorder}; overflow-x:auto;"><table><thead><tr><th>Alt kriter</th><th style="text-align:center;">Değişken</th><th style="text-align:center;">Ağırlık</th><th style="text-align:center;">Puan</th><th style="text-align:center;">Katkı</th></tr></thead><tbody>${subCriteria.map(s => `<tr><td><b>${esc(s.name)}</b></td><td style="text-align:center; font-weight:800;">${esc(s.code || '—')}</td><td style="text-align:center; font-weight:800;">%${Number(s.weight || 0).toFixed(1)}</td><td style="text-align:center; font-weight:800;">${Number(s.score || 0).toFixed(1)} / 100</td><td style="text-align:center; color:${c.color}; font-weight:800;">${((Number(s.weight || 0) / 100) * Number(s.score || 0)).toFixed(2)}</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:800; background:${c.colorBg};"><td colspan="2">Alt kriter toplamı</td><td style="text-align:center;">%${subWeightSum.toFixed(1)}</td><td style="text-align:center;">${subScore.toFixed(2)} / 100</td><td style="text-align:center;">Ana katkı: ${(subScore * 0.125).toFixed(2)}</td></tr></tfoot></table></div>` : `<div style="padding:34px; text-align:center; background:#fff; border:1px solid ${c.colorBorder}; border-radius:12px; color:var(--muted);">Bu kriter için henüz alt kriter tanımlanmamıştır.</div>`}
+    </section>
+  `;
+}
 
 function calculateEqualDrugTotalRiskScore(record) {
   const result = calculateDrugTotalRiskScore(record);
@@ -12207,6 +12245,11 @@ function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 
 function riskCriteriaEqualPage() {
   riskCriteriaDrugScoreMode = 'equal';
   const criteria = riskCriteriaState.criteria;
+  if (equalOpenCriterionId !== null) {
+    const selected = criteria.find(c => c.id === equalOpenCriterionId) || criteria[0];
+    renderEqualCriterionDetail(selected);
+    return;
+  }
   const equalWeight = 100 / criteria.length;
   const equalTotal = criteria.reduce((sum, c) => sum + (Number(c.score) || 0), 0) / (criteria.length || 1);
   const tier = getCriteriaRiskTier(equalTotal);
@@ -12235,7 +12278,7 @@ function riskCriteriaEqualPage() {
 
       <div class="dsrds-crit-grid">
         ${criteria.map(c => `
-          <div class="dsrds-crit-btn" style="border-color:${c.colorBorder}; background:linear-gradient(180deg, #ffffff 0%, ${c.colorBg} 100%); cursor:default;">
+          <button type="button" class="dsrds-crit-btn" onclick="enterEqualCriterion(${c.id})" style="border-color:${c.colorBorder}; background:linear-gradient(180deg, #ffffff 0%, ${c.colorBg} 100%);">
             <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
               <div class="dsrds-crit-badge" style="background:${c.colorGradient}; box-shadow:0 4px 14px ${c.color}40;">${c.symbol}</div>
               <div class="dsrds-crit-text">
@@ -12253,7 +12296,7 @@ function riskCriteriaEqualPage() {
               </div>
               <span class="dsrds-crit-pill-action" style="border-color:${c.colorBorder}; color:${c.color};">Eşit katkı: ${(Number(c.score) * 0.125).toFixed(2)} ➔</span>
             </div>
-          </div>
+          </button>
         `).join('')}
       </div>
     </section>
