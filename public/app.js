@@ -2256,9 +2256,13 @@ function renderReasonCell(r) {
 }
 
 function renderActionCell(r) {
+  const displayScore = riskCriteriaDrugScoreMode === 'equal' ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
+  const displayTier = riskCriteriaDrugScoreMode === 'equal' ? getCriteriaRiskTier(displayScore) : null;
+  const tierClass = displayTier ? (displayScore >= 75 ? 'high' : displayScore >= 50 ? 'med' : 'low') : r.riskTier;
+  const tierLabel = displayTier ? displayTier.label : r.riskTierLabel;
   return `
     <div style="display:flex; flex-direction:column; gap:6px;">
-      <div><span class="risk-pill ${r.riskTier}">${r.riskTierLabel} (${r.riskScore})</span></div>
+      <div><span class="risk-pill ${tierClass}">${tierLabel} (${displayScore.toFixed(2)})</span></div>
     <div class="v2-action-cell" style="width:220px; max-width:220px; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; word-break:break-word;">
         <div class="v2-action-title">
           <span>⚡</span> <span>${esc(r.action || 'Rutin Tedarik İzleme')}</span>
@@ -6709,9 +6713,10 @@ function getFilteredV2GreenDrugs() {
     records = records.filter(r => (r.shortage_status || '').toLowerCase().includes(s));
   }
   if (riskCriteriaDrugRiskFilter) {
-    if (riskCriteriaDrugRiskFilter === 'critical') records = records.filter(r => (r.riskScore || 0) >= 75);
-    else if (riskCriteriaDrugRiskFilter === 'high') records = records.filter(r => (r.riskScore || 0) >= 50 && (r.riskScore || 0) < 75);
-    else if (riskCriteriaDrugRiskFilter === 'med') records = records.filter(r => (r.riskScore || 0) < 50);
+    const scoreForFilter = r => calculateDrugTotalRiskScore(r).score;
+    if (riskCriteriaDrugRiskFilter === 'critical') records = records.filter(r => scoreForFilter(r) >= 75);
+    else if (riskCriteriaDrugRiskFilter === 'high') records = records.filter(r => scoreForFilter(r) >= 50 && scoreForFilter(r) < 75);
+    else if (riskCriteriaDrugRiskFilter === 'med') records = records.filter(r => scoreForFilter(r) < 50);
   }
   return records;
 }
@@ -6908,6 +6913,8 @@ function exportRiskCriteriaGreenDrugsCSV() {
     const ema = getEmaCrisisMatch(r);
     const altCount = Number(r.alternative_manufacturers_count) || (r.alternative_manufacturers ? r.alternative_manufacturers.length : 0);
     const altNames = Array.isArray(r.alternative_manufacturers) ? r.alternative_manufacturers.join(', ') : '';
+    const exportScore = riskCriteriaDrugScoreMode === 'equal' ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
+    const exportTier = riskCriteriaDrugScoreMode === 'equal' ? getCriteriaRiskTier(exportScore).label : (r.riskTierLabel || '');
     return [
       i + 1,
       r.id,
@@ -6928,8 +6935,8 @@ function exportRiskCriteriaGreenDrugsCSV() {
       altNames,
       r.updateDate || '',
       r.initialDate || '',
-      r.riskScore || '',
-      r.riskTierLabel || '',
+      exportScore,
+      exportTier,
       r.action || ''
     ];
   });
