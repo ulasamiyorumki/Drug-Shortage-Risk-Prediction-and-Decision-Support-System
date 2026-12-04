@@ -6724,7 +6724,11 @@ function getFilteredV2GreenDrugs() {
 function handleRiskCriteriaDrugSort(direction) {
   riskCriteriaDrugSort = direction === 'asc' ? 'asc' : 'desc';
   riskCriteriaDrugPage = 1;
-  riskCriteriaPage();
+  if (location.hash === '#riskcriteriaequal') {
+    riskCriteriaEqualPage();
+  } else {
+    riskCriteriaPage();
+  }
 }
 
 function applyDrugToRiskCriteria(drugId) {
