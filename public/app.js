@@ -8,7 +8,7 @@ const sourceNames = {
   'VA Contracts': 'VA Sözleşmeleri',
   'EMA Shortages': 'EMA Tedarik Krizleri (Avrupa İlaç Ajansı)'
 };
-const state = { query: '', dataset: 'FDA Drugs', page: 1, reason: '', comparison: [], activeScenario: 'scenario1' };
+const state = { query: '', dataset: 'FDA Drugs', page: 1, reason: '', category: '', comparison: [], activeScenario: 'scenario1' };
 const esc = value => String(value ?? 'Mevcut değil').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 const api = async url => { const res = await fetch(url); const data = await res.json(); if (!res.ok) throw new Error(data.message || 'İstek tamamlanamadı.'); return data; };
 const label = record => record.generic_name || record.brand_name || record.raw_json?.['Drug / product'] || 'İlaç kaydı';
@@ -818,6 +818,7 @@ async function recordsPage(mode = 'datasets') {
   const source = isExplorer ? '' : `&source=${encodeURIComponent(state.dataset)}`;
   const query = state.query ? `&q=${encodeURIComponent(state.query)}` : '';
   const reason = isExplorer && state.reason ? `&reason=${encodeURIComponent(state.reason)}` : '';
+  const category = isExplorer && state.category ? `&category=${encodeURIComponent(state.category)}` : '';
   const gSearch = document.querySelector('#globalSearch');
   if (gSearch && gSearch.value !== state.query) gSearch.value = state.query;
 
@@ -836,17 +837,21 @@ async function recordsPage(mode = 'datasets') {
   page.innerHTML = header(isExplorer ? 'İlaç İnceleyici' : 'Veri Kümesi İnceleyici', isExplorer ? 'Bir ilacı seçin; FDA, NDC, tedarik sıkıntısı, CMS ve VA kayıtlarındaki ilişkileri görün.' : 'Kaynak dosyalarını açmadan kayıtları süzün ve ayrıntılarını inceleyin.') + guide + '<div class="empty glass">Kayıtlar yükleniyor…</div>';
   try {
     const [data, reasonData] = await Promise.all([
-      api(`/api/records?page=${state.page}&limit=25${source}${query}${reason}`),
+      api(`/api/records?page=${state.page}&limit=25${source}${query}${reason}${category}`),
       isExplorer ? Promise.all([
         api('/api/records?source=Drug%20Shortages&page=1&limit=2000').catch(() => ({ rows: [] })),
         api('/api/records?source=EMA%20Shortages&page=1&limit=2000').catch(() => ({ rows: [] }))
       ]).then(([fda, ema]) => {
         const counts = new Map();
+        const categories = new Map();
         [...(fda.rows || []), ...(ema.rows || [])].forEach(row => {
           const reason = String(row.shortage_reason || '').trim() || 'Belirtilmemiş';
           counts.set(reason, (counts.get(reason) || 0) + 1);
+          const rawCategory = row.raw_json?.therapeutic_category || row.raw_json?.['Therapeutic category'] || row.therapeutic_category;
+          const areas = Array.isArray(rawCategory) ? rawCategory : String(rawCategory || '').split(/[,;|]/);
+          [...new Set(areas.map(area => String(area).trim()).filter(Boolean))].forEach(area => categories.set(area, (categories.get(area) || 0) + 1));
         });
-        return { reasons: [...counts].map(([reason, count]) => ({ reason, count })) };
+        return { reasons: [...counts].map(([reason, count]) => ({ reason, count })), categories: [...categories].map(([category, count]) => ({ category, count })) };
       }) : Promise.resolve({ reasons: [] })
     ]);
     const reasonOptions = new Map((reasonData.reasons || []).map(item => {
@@ -855,11 +860,13 @@ async function recordsPage(mode = 'datasets') {
     }));
     if (!reasonOptions.has('Belirtilmemiş')) reasonOptions.set('Belirtilmemiş', null);
     const sortedReasonOptions = [...reasonOptions.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
+    const categoryOptions = (reasonData.categories || []).sort((a, b) => a.category.localeCompare(b.category, 'tr'));
     page.innerHTML = header(isExplorer ? 'İlaç İnceleyici' : 'Veri Kümesi İnceleyici', isExplorer ? 'Bir ilacı seçin; kaynaklardaki bütün ilişkili bilgileri aynı yerde görün.' : 'Kaynak dosyalarını açmadan kayıtları süzün ve ayrıntılarını inceleyin.') + guide + `
       <section class="glass panel">
         <div class="controls" style="margin-bottom:14px">
           ${!isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Veri Kaynağı: <select id="sourceSelect">${Object.entries(sourceNames).map(([k, v]) => `<option value="${k}" ${k === state.dataset ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
           ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Sıkıntı Nedeni: <select id="reasonSelect"><option value="">Tüm sıkıntı nedenleri</option>${sortedReasonOptions.map(([item, count]) => `<option value="${esc(item)}" ${item === state.reason ? 'selected' : ''}>${esc(item)}${count != null ? ` · ${Number(count).toLocaleString('tr-TR')} ilaç` : ''}</option>`).join('')}</select></label>` : ''}
+          ${isExplorer ? `<label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--muted)">Terapötik Alan: <select id="categorySelect"><option value="">Tüm terapötik alanlar</option>${categoryOptions.map(item => `<option value="${esc(item.category)}" ${item.category === state.category ? 'selected' : ''}>${esc(item.category)} · ${Number(item.count).toLocaleString('tr-TR')} ilaç</option>`).join('')}</select></label>` : ''}
         </div>
         <div class="data-table">
           <table>
@@ -881,6 +888,7 @@ async function recordsPage(mode = 'datasets') {
       </section>`;
     document.querySelector('#sourceSelect')?.addEventListener('change', e => { state.dataset = e.target.value; state.page = 1; recordsPage(mode); });
     document.querySelector('#reasonSelect')?.addEventListener('change', e => { state.reason = e.target.value; state.page = 1; recordsPage(mode); });
+    document.querySelector('#categorySelect')?.addEventListener('change', e => { state.category = e.target.value; state.page = 1; recordsPage(mode); });
     document.querySelector('#prev').onclick = () => { state.page--; recordsPage(mode); };
     document.querySelector('#next').onclick = () => { state.page++; recordsPage(mode); };
     document.querySelectorAll('tr.selectable').forEach(row => row.onclick = () => detail(row.dataset.id));
