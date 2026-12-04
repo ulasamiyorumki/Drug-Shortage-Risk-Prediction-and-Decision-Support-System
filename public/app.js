@@ -905,7 +905,7 @@ function renderGreenDetail(m) {
     'T.C. Sağlık Bakanlığı TİTCK Yeşil Reçete & SGK Ek-4/A Ulusal Tedarik Kriz Profili'
   ) + `
     <div style="margin-bottom:16px;">
-      <button class="button secondary" onclick="shortagePageV2()" style="font-size:12px;">← Tedarik Sıkıntısı V2'ye Dön</button>
+      <button class="button secondary" onclick="shortagePageV2()" style="font-size:12px;">← Tedarik Sıkıntısı Analizi'ne Dön</button>
       <button class="button" onclick="goToDrug('${m.name}')" style="font-size:12px; margin-left:8px;">🌐 Birleşik İlaç Profilinde Ara →</button>
     </div>
 
@@ -2814,7 +2814,7 @@ async function shortagePageV2(
       ? 'EMA Avrupa resmi kriz kayıtları yükleniyor…'
       : 'FDA resmi kriz kayıtları yükleniyor…');
 
-  page.innerHTML = header('Tedarik Sıkıntısı Analizi V2', headerSub) + guide + `<div class="empty glass">${loadingMsg}</div>`;
+  page.innerHTML = header('Tedarik Sıkıntısı Analizi', headerSub) + guide + `<div class="empty glass">${loadingMsg}</div>`;
 
   if (!v2MedicareCache) {
     fetch('medicare_spending_compact.json?v=1.0.28')
@@ -3437,7 +3437,7 @@ async function shortagePageV2(
     const filteredDiscontinuedEma = filtered.filter(r => (r.shortage_status || '').toLowerCase().includes('discontinued')).length;
     const filteredNoAltEma = filtered.filter(r => (r.raw_json?.availability_of_alternatives || '').toLowerCase() === 'no').length;
 
-    page.innerHTML = header('Tedarik Sıkıntısı Analizi V2', headerSub) + guide + `
+    page.innerHTML = header('Tedarik Sıkıntısı Analizi', headerSub) + guide + `
       <!-- 🔍 FİLTRELEME VE TOTAL BULUNAN İLAÇ SONUÇLARI BİLGİ KARTI (BAŞTA GÖSTERİM) -->
       <div class="glass panel v2-results-summary-card">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
@@ -3447,7 +3447,7 @@ async function shortagePageV2(
             </div>
             <div>
               <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#0369a1; display:flex; align-items:center; gap:6px;">
-                <span>V2 Tedarik Kriz Karar Destek Süzgeci</span>
+                <span>Tedarik Kriz Karar Destek Süzgeci</span>
                 <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-size:10px; padding:1px 8px; font-weight:700;">Canlı Senkronize</span>
               </div>
               <h3 style="margin:4px 0 0; font-size:21px; font-family:Outfit; color:#0f172a; font-weight:800;">
@@ -4150,7 +4150,7 @@ async function shortagePageV2(
 
     bindDetails();
   } catch (error) {
-    page.innerHTML = header('Tedarik Sıkıntısı Analizi V2', '') + guide + dbMessage(error);
+    page.innerHTML = header('Tedarik Sıkıntısı Analizi', '') + guide + dbMessage(error);
   }
 }
 
@@ -7189,7 +7189,7 @@ function renderRiskCriteriaDrugSection() {
             </span>
           </div>
           <p style="color:var(--muted); font-size:13px; margin:0; line-height:1.5;">
-            V2 Tedarik Krizleri panelindeki <b>"🟢 Tüm Yeşil Reçeteliler"</b> filtresiyle birebir senkronize çalışan 400 ilacın FDA kriz, yerli muadil ve CMS Medicare harcama verileri.
+            Tedarik Krizleri panelindeki <b>"🟢 Tüm Yeşil Reçeteliler"</b> filtresiyle birebir senkronize çalışan 400 ilacın FDA kriz, yerli muadil ve CMS Medicare harcama verileri.
             Herhangi bir ilacın <b>"🎯 Kriterlere Yansıt"</b> butonuna tıklayarak yukarıdaki 8 ana risk kriterini (R₁–R₈) o ilacın reel parametreleriyle doldurabilir ve hesaplanan nihai risk puanını (R<sub>total</sub>) analiz edebilirsiniz.
           </p>
         </div>
