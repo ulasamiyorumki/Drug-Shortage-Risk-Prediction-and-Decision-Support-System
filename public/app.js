@@ -12093,7 +12093,6 @@ const routes = {
   explorer,
   shortagesv2: shortagePageV2,
   riskcriteria: riskCriteriaPage,
-  demand: demandPage,
   suppliers: supplierPage,
   comparison,
   datasets: () => recordsPage('datasets'),
