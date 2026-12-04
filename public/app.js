@@ -1106,6 +1106,17 @@ let currentShortageQuery = '', currentShortageStatus = '';
 let currentSupplierQuery = '';
 let currentDemandQuery = '';
 
+async function fetchAllRecords(source, query = '') {
+  const queryParam = query ? `&q=${encodeURIComponent(query)}` : '';
+  const first = await api(`/api/records?source=${encodeURIComponent(source)}&page=1&limit=2000${queryParam}`);
+  const totalPages = Math.ceil((Number(first.total) || first.rows.length) / (Number(first.limit) || 2000));
+  if (totalPages <= 1) return first;
+  const pages = await Promise.all(Array.from({ length: totalPages - 1 }, (_, index) =>
+    api(`/api/records?source=${encodeURIComponent(source)}&page=${index + 2}&limit=2000${queryParam}`)
+  ));
+  return { ...first, rows: [first.rows, ...pages.map(page => page.rows)].flat() };
+}
+
 function cmsDemandTable(rows, emptyText) {
   if (!rows.length) return `<p class="empty notice">${emptyText}</p>`;
   const number = value => value == null || value === '' ? '—' : Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
@@ -4192,7 +4203,7 @@ async function demandPage(query = '') {
 
   page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + '<div class="empty glass">Kayıtlar yükleniyor…</div>';
   try {
-    const [trend, cms, va] = await Promise.all([api('/api/analytics/demand'), api(`/api/records?source=CMS%20Medicare%20Part%20D&limit=100${query ? `&q=${encodeURIComponent(query)}` : ''}`), api(`/api/records?source=VA%20Contracts&limit=100${query ? `&q=${encodeURIComponent(query)}` : ''}`)]);
+    const [trend, cms, va] = await Promise.all([api('/api/analytics/demand'), fetchAllRecords('CMS Medicare Part D', query), fetchAllRecords('VA Contracts', query)]);
     page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + `
       <section class="glass panel">
         <h2>CMS Medicare Part D · Yıllara Göre Talep Yoğunluğu</h2>${chart(trend.years)}
