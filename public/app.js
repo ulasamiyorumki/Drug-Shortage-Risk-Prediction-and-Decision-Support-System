@@ -7603,28 +7603,6 @@ function renderCriterion1DetailPage(c) {
                   S_D = 100 × (D_i / D_max)
                 </td>
               </tr>
-              <tr style="display:none;">
-                <td style="font-weight:700; color:#0f172a;">Önceki kıtlık olaylarının sayısı</td>
-                <td style="text-align:center; font-weight:800; color:#64748b; font-family:'DM Mono', monospace;">S_N</td>
-                <td style="text-align:center; font-weight:800; color:#64748b;">%30 (0.30)</td>
-                <td>
-                  <span class="badge" style="background:#f1f5f9; color:#64748b; border:1px dashed #cbd5e1; font-weight:800; font-size:11px; padding:4px 9px;">
-                    ⚠️ Yeterli veri yok (Veri yetersiz / Beklemede)
-                  </span>
-                </td>
-                <td style="font-size:12px; color:#64748b;">Tarihsel olay kaydı veri tabanı eklendiğinde devreye girecek</td>
-              </tr>
-              <tr style="display:none;">
-                <td style="font-weight:700; color:#0f172a;">Kıtlıkların tekrarlanma sıklığı</td>
-                <td style="text-align:center; font-weight:800; color:#64748b; font-family:'DM Mono', monospace;">S_T</td>
-                <td style="text-align:center; font-weight:800; color:#64748b;">%20 (0.20)</td>
-                <td>
-                  <span class="badge" style="background:#f1f5f9; color:#64748b; border:1px dashed #cbd5e1; font-weight:800; font-size:11px; padding:4px 9px;">
-                    ⚠️ Yeterli veri yok (Veri yetersiz / Beklemede)
-                  </span>
-                </td>
-                <td style="font-size:12px; color:#64748b;">Olaylar arası periyot ve kronik kriz döngüsü analizi</td>
-              </tr>
               <tr style="background:#fff1f2; font-weight:800;">
                 <td style="color:#9f1239;">TOPLAM</td>
                 <td style="text-align:center; color:#9f1239;">∑</td>
@@ -7776,15 +7754,13 @@ function renderCriterion1DetailPage(c) {
                 <th style="min-width:115px; text-align:center;">Son Güncelleme</th>
                 <th style="min-width:130px; text-align:center;">Kayıt Süresi (D_i)</th>
                 <th style="min-width:130px; text-align:center;">S_D Puanı</th>
-                <th style="min-width:110px; text-align:center;">S_N (Önceki Olay)</th>
-                <th style="min-width:110px; text-align:center;">S_T (Tekrarlanma)</th>
                 <th style="min-width:150px; text-align:center;">R₁ Puanı Atama</th>
               </tr>
             </thead>
             <tbody>
               ${r1PaginatedDrugs.length === 0 ? `
                 <tr>
-                  <td colspan="10" style="text-align:center; padding:30px; color:#64748b;">
+                  <td colspan="8" style="text-align:center; padding:30px; color:#64748b;">
                     Arama kriterine uygun yeşil reçeteli ilaç bulunamadı.
                   </td>
                 </tr>
@@ -7819,12 +7795,6 @@ function renderCriterion1DetailPage(c) {
                         </span>
                         <small style="font-weight:700; color:${item.color}; font-size:11px;">(${item.level})</small>
                       </div>
-                    </td>
-                    <td style="text-align:center;">
-                      <span class="r1-badge-insufficient">⚠️ Veri Yetersiz</span>
-                    </td>
-                    <td style="text-align:center;">
-                      <span class="r1-badge-insufficient">⚠️ Veri Yetersiz</span>
                     </td>
                     <td style="text-align:center;">
                       <button type="button" class="button secondary" style="font-size:11px; padding:5px 10px; font-weight:700; color:#be123c; border-color:#fecdd3; background:#fff;" onclick="applySingleDrugR1ToCriterion('${esc(r.id)}')">
