@@ -22,6 +22,17 @@
 /* ==========================================================================
    1. DESKTOP BASE (Default ≥ 901px)
    ========================================================================== */
+.demand-surface {
+    background: rgba(239, 249, 253, .72);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    border-color: rgba(255, 255, 255, .78);
+}
+.demand-surface .data-table {
+    background: rgba(255, 255, 255, .38);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
 .app-shell {
     display: grid;
     grid-template-columns: 224px 1fr;

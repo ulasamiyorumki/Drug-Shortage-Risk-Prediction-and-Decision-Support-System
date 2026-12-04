@@ -4205,7 +4205,7 @@ async function demandPage(query = '') {
   try {
     const [trend, cms, va] = await Promise.all([api('/api/analytics/demand'), fetchAllRecords('CMS Medicare Part D', query), fetchAllRecords('VA Contracts', query)]);
     page.innerHTML = header('Talep & Maliyet Analizi', 'CMS Medicare Part D kullanımı bir talep göstergesidir; VA değerleri sözleşme fiyatlarıdır.') + guide + `
-      <section class="glass panel">
+      <section class="glass panel demand-surface">
         <h2>CMS Medicare Part D · Yıllara Göre Talep Yoğunluğu</h2>${chart(trend.years)}
         <section style="display:flex; flex-direction:column; gap:20px; margin-top:20px">
           <article><h2>CMS Reçete Talebi ve Harcama Verileri · ${cms.total.toLocaleString('tr-TR')}</h2>${cmsDemandTable(cms.rows, 'Bu aramayla CMS Medicare Part D kaydı bulunamadı.')}</article>
