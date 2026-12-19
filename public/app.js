@@ -336,13 +336,13 @@ function casesPage() {
   const filtered = enriched.filter(m => {
     if (currentGreenFilter === 'imported') return m.origin.includes('İTHAL');
     if (currentGreenFilter === 'local') return m.origin.includes('İMAL');
-    if (currentGreenFilter === 'highRisk') return m.calculatedRisk >= 75;
+    if (currentGreenFilter === 'highRisk') return m.calculatedRisk >= 60;
     return true;
   });
 
   const getRiskPill = (score) => {
-    if (score >= 75) return `<span class="risk-pill high">YÜKSEK (${score})</span>`;
-    if (score >= 50) return `<span class="risk-pill med">ORTA (${score})</span>`;
+    if (score >= 60) return `<span class="risk-pill high">YÜKSEK (${score})</span>`;
+    if (score >= 40) return `<span class="risk-pill med">ORTA (${score})</span>`;
     return `<span class="risk-pill low">DÜŞÜK (${score})</span>`;
   };
 
@@ -353,7 +353,7 @@ function casesPage() {
           <button class="tab ${currentGreenFilter === 'all' ? 'active' : ''}" onclick="setGreenFilter('all')">Tüm Yeşil Reçete İlaçları (${turkeyGreenMeds.length})</button>
           <button class="tab ${currentGreenFilter === 'imported' ? 'active' : ''}" onclick="setGreenFilter('imported')">Yalnızca İthal İlaçlar</button>
           <button class="tab ${currentGreenFilter === 'local' ? 'active' : ''}" onclick="setGreenFilter('local')">Yerli İmalat Olanlar</button>
-          <button class="tab ${currentGreenFilter === 'highRisk' ? 'active' : ''}" onclick="setGreenFilter('highRisk')">Kritik Riskli Olanlar (Risk ≥ 75)</button>
+          <button class="tab ${currentGreenFilter === 'highRisk' ? 'active' : ''}" onclick="setGreenFilter('highRisk')">Yüksek Riskli Olanlar (Risk ≥ 60)</button>
         </div>
         <button class="button secondary" onclick="location.hash='#riskmodel'" style="font-size:11px;">⚙ Risk Ağırlıklarını Düzenle →</button>
       </div>
@@ -423,8 +423,8 @@ function riskModelPage() {
   })).sort((a, b) => b.liveScore - a.liveScore);
 
   const getRiskPill = (score) => {
-    if (score >= 75) return `<span class="risk-pill high">YÜKSEK (${score})</span>`;
-    if (score >= 50) return `<span class="risk-pill med">ORTA (${score})</span>`;
+    if (score >= 60) return `<span class="risk-pill high">YÜKSEK (${score})</span>`;
+    if (score >= 40) return `<span class="risk-pill med">ORTA (${score})</span>`;
     return `<span class="risk-pill low">DÜŞÜK (${score})</span>`;
   };
 
@@ -548,7 +548,7 @@ function riskModelPage() {
                 <td>${m.fdaShortage.includes('Active') ? 100 : (m.yurtDisiList.includes('Evet') ? 70 : 15)}</td>
                 <td>${m.origin.includes('İTHAL') ? 85 : 65}</td>
                 <td>${m.localEquivCount <= 1 ? 90 : (m.localEquivCount <= 3 ? 50 : 20)}</td>
-                <td><b style="font-size:14px; color:${m.liveScore >= 75 ? 'var(--red)' : (m.liveScore >= 50 ? '#b45309' : 'var(--green)')}">${m.liveScore} / 100</b></td>
+                <td><b style="font-size:14px; color:${m.liveScore >= 60 ? 'var(--red)' : (m.liveScore >= 40 ? '#b45309' : 'var(--green)')}">${m.liveScore} / 100</b></td>
                 <td>${getRiskPill(m.liveScore)}</td>
               </tr>
             `).join('')}
@@ -897,8 +897,8 @@ function renderGreenDetail(m) {
   const isZeroEquiv = m.localEquivCount === 0;
   const isImported = m.origin.includes('İTHAL');
   const liveScore = calculateDrugScore(m, state.riskWeights);
-  const riskClass = liveScore >= 75 ? 'high' : (liveScore >= 50 ? 'med' : 'low');
-  const riskLabel = liveScore >= 75 ? 'KRİTİK' : (liveScore >= 50 ? 'ORTA' : 'DÜŞÜK');
+  const riskClass = liveScore >= 60 ? 'high' : (liveScore >= 40 ? 'med' : 'low');
+  const riskLabel = liveScore >= 60 ? 'YÜKSEK' : (liveScore >= 40 ? 'ORTA' : 'DÜŞÜK');
 
   page.innerHTML = header(
     `${m.name} (${m.brand})`,
@@ -2144,13 +2144,10 @@ function enrichShortageRecord(r) {
 
     score = Math.min(100, Math.max(12, score));
 
-    if (score >= 75) {
+    if (score >= 60) {
       tier = 'high';
-      tierLabel = 'KRİTİK';
-    } else if (score >= 50) {
-      tier = 'med';
       tierLabel = 'YÜKSEK';
-    } else if (score >= 30) {
+    } else if (score >= 40) {
       tier = 'med';
       tierLabel = 'ORTA';
     }
@@ -2256,10 +2253,10 @@ function renderReasonCell(r) {
 }
 
 function renderActionCell(r) {
-  const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal';
+  const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact';
   const displayScore = scenarioMode ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
   const displayTier = scenarioMode ? getCriteriaRiskTier(displayScore) : null;
-  const tierClass = displayTier ? (displayScore >= 75 ? 'high' : displayScore >= 50 ? 'med' : 'low') : r.riskTier;
+  const tierClass = displayTier ? (displayScore >= 60 ? 'high' : displayScore >= 40 ? 'med' : 'low') : r.riskTier;
   const tierLabel = displayTier ? displayTier.label : r.riskTierLabel;
   return `
     <div style="display:flex; flex-direction:column; gap:6px;">
@@ -3254,9 +3251,9 @@ async function shortagePageV2(
       filtered = filtered.filter(r => (r.manufacturer || r.vendor || '').toLowerCase().includes(normMfg));
     }
     if (riskFilter) {
-      if (riskFilter === 'high') filtered = filtered.filter(r => r.riskScore >= 75);
-      else if (riskFilter === 'med') filtered = filtered.filter(r => r.riskScore >= 30 && r.riskScore < 75);
-      else if (riskFilter === 'low') filtered = filtered.filter(r => r.riskScore < 30);
+      if (riskFilter === 'high') filtered = filtered.filter(r => r.riskScore >= 60);
+      else if (riskFilter === 'med') filtered = filtered.filter(r => r.riskScore >= 40 && r.riskScore < 60);
+      else if (riskFilter === 'low') filtered = filtered.filter(r => r.riskScore < 40);
     }
     if (currentShortageV2GreenFilter) {
       if (currentShortageV2GreenFilter === 'green_only') {
@@ -3402,7 +3399,7 @@ async function shortagePageV2(
       });
     }
     if (riskFilter) {
-      const riskLabels = { high: 'Kritik (Risk ≥ 75)', med: 'Orta / Yüksek (Risk 30–74)', low: 'Düşük (Risk < 30)' };
+      const riskLabels = { high: 'Yüksek (Risk ≥ 60)', med: 'Orta (Risk 40–59,9)', low: 'Düşük (Risk < 40)' };
       activeFilters.push({
         label: 'Risk Seviyesi',
         value: riskLabels[riskFilter] || riskFilter,
@@ -3423,7 +3420,7 @@ async function shortagePageV2(
     const greenOtherCount = greenPortfolioRecords.filter(r => String(r.shortage_status || '').toLowerCase() !== 'current').length;
 
     // Anlık filtrelenmiş analitik metrikler
-    const filteredCriticalCount = filtered.filter(r => r.riskScore >= 75).length;
+    const filteredCriticalCount = filtered.filter(r => r.riskScore >= 60).length;
     const filteredCurrentCrisisCount = filtered.filter(r => (r.shortage_status || '').toLowerCase() === 'current').length;
     const filteredGreenCount = filtered.filter(r => r.isGreen).length;
     const filteredZeroEquivCount = filtered.filter(r => r.isGreen && (r.greenData?.localEquivCount === 0 || (r.shortage_status || '').includes('0 Muadil'))).length;
@@ -3523,8 +3520,8 @@ async function shortagePageV2(
               🧪 <b>${filteredGreenCount.toLocaleString('tr-TR')}</b> Yeşil Reçeteli (${filteredGreenCount})
             </span>
           ` : `
-            <span class="v2-metric-pill pill-critical" onclick="setShortageV2Risk('high')" title="Tıkla: Sadece Kritik Riskli (Risk ≥ 75) ilaçları listele">
-              🚨 <b>${filteredCriticalCount.toLocaleString('tr-TR')}</b> Kritik Kırılganlık (Risk ≥ 75)
+            <span class="v2-metric-pill pill-critical" onclick="setShortageV2Risk('high')" title="Tıkla: Sadece Yüksek Riskli (Risk ≥ 60) ilaçları listele">
+              🚨 <b>${filteredCriticalCount.toLocaleString('tr-TR')}</b> Yüksek Kırılganlık (Risk ≥ 60)
             </span>
             <span class="v2-metric-pill pill-active" onclick="setShortageV2Status('Current')" title="Tıkla: Devam eden aktif FDA krizlerini listele">
               ⚡ <b>${filteredCurrentCrisisCount.toLocaleString('tr-TR')}</b> Aktif Kriz (Devam Eden)
@@ -4024,9 +4021,9 @@ async function shortagePageV2(
             Kritiklik Seviyesi:
             <select id="shortageV2Risk">
               <option value="">Tüm Risk Seviyeleri</option>
-              <option value="high" ${riskFilter === 'high' ? 'selected' : ''}>Kritik (Risk ≥ 75)</option>
-              <option value="med" ${riskFilter === 'med' ? 'selected' : ''}>Yüksek / Orta (Risk 30-74)</option>
-              <option value="low" ${riskFilter === 'low' ? 'selected' : ''}>Düşük (Risk &lt; 30)</option>
+              <option value="high" ${riskFilter === 'high' ? 'selected' : ''}>Yüksek (Risk ≥ 60)</option>
+              <option value="med" ${riskFilter === 'med' ? 'selected' : ''}>Orta (Risk 40-59,9)</option>
+              <option value="low" ${riskFilter === 'low' ? 'selected' : ''}>Düşük (Risk &lt; 40)</option>
             </select>
           </label>
           <label style="font-size:12px; font-weight:600; color:var(--muted); display:flex; flex-direction:column; gap:4px;">
@@ -4489,15 +4486,9 @@ function calculateOverallRiskScores() {
 }
 
 function getCriteriaRiskTier(score) {
-  if (score >= 85) {
-    return { label: 'KRİTİK RİSK', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5' };
-  } else if (score >= 70) {
-    return { label: 'YÜKSEK RİSK', color: '#ea580c', bg: '#ffedd5', border: '#fed7aa' };
-  } else if (score >= 40) {
-    return { label: 'ORTA RİSK', color: '#b45309', bg: '#fef3c7', border: '#fde68a' };
-  } else {
-    return { label: 'DÜŞÜK RİSK', color: '#16a34a', bg: '#dcfce7', border: '#86efac' };
-  }
+  if (score >= 60) return { label: 'YÜKSEK RİSK', color: '#ea580c', bg: '#ffedd5', border: '#fed7aa' };
+  if (score >= 40) return { label: 'ORTA RİSK', color: '#b45309', bg: '#fef3c7', border: '#fde68a' };
+  return { label: 'DÜŞÜK RİSK', color: '#16a34a', bg: '#dcfce7', border: '#86efac' };
 }
 
 function enterCriterion(id) {
@@ -4507,7 +4498,7 @@ function enterCriterion(id) {
 }
 
 function leaveCriterion() {
-  if (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') {
+  if (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact') {
     equalOpenCriterionId = null;
     riskCriteriaEqualPage();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4574,7 +4565,7 @@ function updateSubCriterionWeight(critId, subId, weight) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.weight = Math.max(0, Math.min(100, Number(weight) || 0));
-    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -4584,7 +4575,7 @@ function updateSubCriterionScore(critId, subId, score) {
   const sub = crit.subCriteria.find(s => s.id === Number(subId));
   if (sub) {
     sub.score = Math.max(0, Math.min(100, Number(score) || 0));
-    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -4620,7 +4611,7 @@ function applySubScoreToMainCriterion(critId) {
   if (typeof alert === 'function') {
     alert(`✓ "${crit.name}" kriteri için S_D tabanlı risk puanı (${crit.symbol} = ${crit.score}/100) ana denkleme başarıyla aktarıldı.`);
   }
-  (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
+  (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
 }
 
 function clearSubCriteriaOfCriterion(critId) {
@@ -4628,7 +4619,7 @@ function clearSubCriteriaOfCriterion(critId) {
   if (!crit) return;
   if (confirm(`"${crit.name}" (${crit.symbol}) kriterinin içindeki tüm alt göstergeleri silip içini tamamen boşaltmak istediğinize emin misiniz?`)) {
     crit.subCriteria = [];
-    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
+    (riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact') ? (location.hash === '#riskcriteriaohal' ? riskCriteriaOhalPage() : riskCriteriaEqualPage()) : riskCriteriaPage();
   }
 }
 
@@ -6679,10 +6670,10 @@ function getV2Green400Records() {
 }
 
 let riskCriteriaDrugScoreMode = 'default';
-const ohalRiskWeights = { 1: 8, 2: 14, 3: 17, 4: 25, 5: 12, 6: 8, 7: 8, 8: 8 };
+const riskImpactWeights = { 1: 8, 2: 14, 3: 17, 4: 25, 5: 12, 6: 8, 7: 8, 8: 8 };
 
 function getScenarioRiskWeight(id) {
-  if (riskCriteriaDrugScoreMode === 'ohal') return ohalRiskWeights[id] || 0;
+  if (riskCriteriaDrugScoreMode === 'riskImpact') return riskImpactWeights[id] || 0;
   if (riskCriteriaDrugScoreMode === 'equal') return 12.5;
   const criterion = riskCriteriaState.criteria.find(c => c.id === Number(id));
   return Number(criterion?.weight) || 0;
@@ -6710,13 +6701,13 @@ function calculateDrugScenarioTotals(r) {
     components: scores,
     default: weighted(defaultWeights),
     equal: weighted({ 1: 12.5, 2: 12.5, 3: 12.5, 4: 12.5, 5: 12.5, 6: 12.5, 7: 12.5, 8: 12.5 }),
-    ohal: weighted(ohalRiskWeights)
+    riskImpact: weighted(riskImpactWeights)
   };
 }
 
 function calculateDrugTotalRiskScore(r) {
   const scores = calculateDrugRiskComponents(r);
-  const score = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal'
+  const score = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact'
     ? Object.entries(scores).reduce((sum, [id, value]) => sum + getScenarioRiskWeight(id) * (Number(value) || 0), 0) / 100
     : (() => {
         const totalWeight = riskCriteriaState.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0) || 100;
@@ -6745,9 +6736,9 @@ function getFilteredV2GreenDrugs() {
   }
   if (riskCriteriaDrugRiskFilter) {
     const scoreForFilter = r => calculateDrugTotalRiskScore(r).score;
-    if (riskCriteriaDrugRiskFilter === 'critical') records = records.filter(r => scoreForFilter(r) >= 75);
-    else if (riskCriteriaDrugRiskFilter === 'high') records = records.filter(r => scoreForFilter(r) >= 50 && scoreForFilter(r) < 75);
-    else if (riskCriteriaDrugRiskFilter === 'med') records = records.filter(r => scoreForFilter(r) < 50);
+    if (riskCriteriaDrugRiskFilter === 'high') records = records.filter(r => scoreForFilter(r) >= 60);
+    else if (riskCriteriaDrugRiskFilter === 'med') records = records.filter(r => scoreForFilter(r) >= 40 && scoreForFilter(r) < 60);
+    else if (riskCriteriaDrugRiskFilter === 'low') records = records.filter(r => scoreForFilter(r) < 40);
   }
   return records;
 }
@@ -6757,7 +6748,7 @@ function handleRiskCriteriaDrugSort(direction) {
   riskCriteriaDrugPage = 1;
   if (location.hash === '#riskcriteriaequal' || location.hash === '#riskcriteriaohal') {
     // Senaryo sayfasında yalnızca tabloyu yeniden çiz ve aktif ağırlık setini koru.
-    riskCriteriaDrugScoreMode = location.hash === '#riskcriteriaohal' ? 'ohal' : 'equal';
+    riskCriteriaDrugScoreMode = location.hash === '#riskcriteriaohal' ? 'riskImpact' : 'equal';
     renderRiskCriteriaDrugTableOnly();
   } else {
     riskCriteriaPage();
@@ -6950,7 +6941,7 @@ function exportRiskCriteriaGreenDrugsCSV() {
     const ema = getEmaCrisisMatch(r);
     const altCount = Number(r.alternative_manufacturers_count) || (r.alternative_manufacturers ? r.alternative_manufacturers.length : 0);
     const altNames = Array.isArray(r.alternative_manufacturers) ? r.alternative_manufacturers.join(', ') : '';
-    const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'ohal';
+    const scenarioMode = riskCriteriaDrugScoreMode === 'equal' || riskCriteriaDrugScoreMode === 'riskImpact';
     const exportScore = scenarioMode ? calculateDrugTotalRiskScore(r).score : Number(r.riskScore || 0);
     const exportTier = scenarioMode ? getCriteriaRiskTier(exportScore).label : (r.riskTierLabel || '');
     return [
@@ -7334,9 +7325,9 @@ function renderRiskCriteriaDrugSection() {
 
           <select id="riskCriteriaDrugRiskSelect" style="height:36px; padding:0 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; color:#334155; background:#fff;" onchange="handleRiskCriteriaDrugRiskFilter(this.value)">
             <option value="" ${riskCriteriaDrugRiskFilter === '' ? 'selected' : ''}>Tüm Risk Düzeyleri</option>
-            <option value="critical" ${riskCriteriaDrugRiskFilter === 'critical' ? 'selected' : ''}>🔴 Kritik Risk (≥75)</option>
-            <option value="high" ${riskCriteriaDrugRiskFilter === 'high' ? 'selected' : ''}>🟠 Yüksek Risk (50-74)</option>
-            <option value="med" ${riskCriteriaDrugRiskFilter === 'med' ? 'selected' : ''}>🟡 Orta Risk (&lt;50)</option>
+            <option value="high" ${riskCriteriaDrugRiskFilter === 'high' ? 'selected' : ''}>🔴 Yüksek Risk (≥60)</option>
+            <option value="med" ${riskCriteriaDrugRiskFilter === 'med' ? 'selected' : ''}>🟠 Orta Risk (40–59,9)</option>
+            <option value="low" ${riskCriteriaDrugRiskFilter === 'low' ? 'selected' : ''}>🟢 Düşük Risk (&lt;40)</option>
           </select>
 
           ${(riskCriteriaDrugQuery || riskCriteriaDrugStatusFilter || riskCriteriaDrugRiskFilter) ? `
@@ -12263,8 +12254,8 @@ function handleEqualRiskDrugPageSize(value) { equalRiskDrugPageSize = Number(val
 function handleEqualRiskDrugSort(direction) { equalRiskDrugSort = direction === 'asc' ? 'asc' : 'desc'; equalRiskDrugPage = 1; renderEqualRiskDrugTable(); }
 
 function renderEqualDistributionDashboard(pageTitle) {
-  const isOhal = pageTitle.includes('OHAL');
-  riskCriteriaDrugScoreMode = isOhal ? 'ohal' : 'equal';
+  const isRiskImpact = pageTitle.includes('Risk Impact');
+  riskCriteriaDrugScoreMode = isRiskImpact ? 'riskImpact' : 'equal';
   const criteria = riskCriteriaState.criteria;
   if (equalOpenCriterionId !== null) {
     const selected = criteria.find(c => c.id === equalOpenCriterionId) || criteria[0];
@@ -12274,9 +12265,9 @@ function renderEqualDistributionDashboard(pageTitle) {
   const scenarioTotal = criteria.reduce((sum, c) => sum + getScenarioRiskWeight(c.id) * (Number(c.score) || 0), 0) / 100;
   const tier = getCriteriaRiskTier(scenarioTotal);
   const guide = guideBanner(
-    isOhal ? 'R₁–R₈ kriterlerinin OHAL ağırlıklarıyla değerlendirildiği kriz senaryosu dashboardudur.' : 'R₁–R₈ kriterlerinin eşit ağırlıkla değerlendirildiği karşılaştırma dashboardudur.',
-    isOhal ? 'OHAL senaryosunda tedarik, üretim ve kriz etkisi kriterleri farklı önceliklerle toplam puana katkı verir.' : 'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
-    isOhal ? 'OHAL ağırlıklarının 400 yeşil reçeteli ilacın risk puanlarına etkisini inceleyin.' : 'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
+    isRiskImpact ? 'R₁–R₈ kriterlerinin Risk Impact ağırlıklarıyla değerlendirildiği tasarım alternatifi dashboardudur.' : 'R₁–R₈ kriterlerinin eşit ağırlıkla değerlendirildiği karşılaştırma dashboardudur.',
+    isRiskImpact ? 'Risk Impact ağırlıkları tedarik, üretim ve kriz etkisi kriterlerine farklı öncelikler verir.' : 'Her ana risk kriteri toplam puana aynı oranda, %12,5 ağırlıkla katkı verir.',
+    isRiskImpact ? 'Risk Impact ağırlıklarının 400 yeşil reçeteli ilacın risk puanlarına etkisini inceleyin.' : 'Bu görünüm, varsayılan ağırlıklandırma ile eşit dağılımlı model arasındaki farkı incelemek için kullanılır.'
   );
 
   if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
@@ -12286,12 +12277,12 @@ function renderEqualDistributionDashboard(pageTitle) {
     }
   }
 
-  page.innerHTML = header(pageTitle, isOhal ? 'R₁–R₈ kriterleri OHAL senaryosu ağırlıklarıyla hesaplanır.' : 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
+  page.innerHTML = header(pageTitle, isRiskImpact ? 'R₁–R₈ kriterleri Risk Impact ağırlıklarıyla hesaplanır.' : 'R₁–R₈ ana kriterlerinin her biri %12,5 eşit ağırlıkla hesaplanır.') + guide + `
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
       <div class="panel-head" style="margin-bottom:16px;">
         <div>
-          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">${isOhal ? 'R₁–R₈ OHAL Ağırlık Dağılımı' : 'R₁–R₈ Eşit Ağırlık Dağılımı'}</h2>
-          <p style="margin:0; color:var(--muted); font-size:13px;">${isOhal ? 'OHAL ağırlıkları: R₁ %8 · R₂ %14 · R₃ %17 · R₄ %25 · R₅ %12 · R₆–R₈ %8.' : 'Tüm kriterlerin ağırlığı eşitlenmiştir: %12,5 (0,125).'}</p>
+          <h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">${isRiskImpact ? 'R₁–R₈ Risk Impact Ağırlık Dağılımı' : 'R₁–R₈ Eşit Ağırlık Dağılımı'}</h2>
+          <p style="margin:0; color:var(--muted); font-size:13px;">${isRiskImpact ? 'Risk Impact ağırlıkları: R₁ %8 · R₂ %14 · R₃ %17 · R₄ %25 · R₅ %12 · R₆–R₈ %8.' : 'Tüm kriterlerin ağırlığı eşitlenmiştir: %12,5 (0,125).'}</p>
         </div>
         <span class="badge resolved" style="font-size:13px; padding:8px 14px;">∑ Ağırlık: %100</span>
       </div>
@@ -12324,14 +12315,14 @@ function renderEqualDistributionDashboard(pageTitle) {
     <section class="glass panel" style="padding:24px; margin-bottom:24px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; background:linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%); border:2px solid #187ce5; border-radius:16px; padding:22px 28px;">
         <div>
-          <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${isOhal ? 'OHAL AĞIRLIKLI TOPLAM RİSK PUANI' : 'EŞİT AĞIRLIKLI TOPLAM RİSK PUANI'}</span>
+          <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${isRiskImpact ? 'RISK IMPACT AĞIRLIKLI TOPLAM RİSK PUANI' : 'EŞİT AĞIRLIKLI TOPLAM RİSK PUANI'}</span>
           <div style="font-size:34px; font-weight:800; color:${tier.color}; font-family:Outfit; margin-top:2px;">${scenarioTotal.toFixed(2)} <span style="font-size:16px; color:var(--muted); font-weight:500;">/ 100</span></div>
         </div>
         <div style="text-align:center;">
           <span style="font-size:11px; font-weight:800; color:var(--muted); display:block; margin-bottom:5px;">RİSK SEVİYESİ</span>
           <span style="background:${tier.bg}; color:${tier.color}; border:1.5px solid ${tier.border}; padding:7px 20px; border-radius:22px; font-weight:800; font-size:14px; display:inline-block;">${tier.label}</span>
         </div>
-        <div style="text-align:right; color:var(--blue); font-weight:800; font-size:16px;">${isOhal ? '8 + 14 + 17 + 25 + 12 + 8 + 8 + 8 = %100' : '8 × %12,5 = %100'}</div>
+        <div style="text-align:right; color:var(--blue); font-weight:800; font-size:16px;">${isRiskImpact ? '8 + 14 + 17 + 25 + 12 + 8 + 8 + 8 = %100' : '8 × %12,5 = %100'}</div>
       </div>
     </section>
 
@@ -12341,7 +12332,7 @@ function renderEqualDistributionDashboard(pageTitle) {
 }
 
 function riskCriteriaOhalPage() {
-  renderEqualDistributionDashboard('Risk Analiz Kriterleri OHAL');
+  renderEqualDistributionDashboard('Risk Analiz Kriterleri Risk Impact');
 }
 
 function riskCriteriaEqualPage() {
@@ -12372,14 +12363,14 @@ function renderScenarioComparisonTable() {
   const start = (scenarioComparisonPageNo - 1) * scenarioComparisonPageSize;
   const rows = records.slice(start, start + scenarioComparisonPageSize);
   if (countBadge) countBadge.textContent = `${records.length} / ${getV2Green400Records().length} İlaç`;
-  tableWrap.innerHTML = `<div class="data-table" style="background:#fff; border-radius:12px; border:1.5px solid #bcdcfa; overflow-x:auto;"><table class="dsrds-drug-table" style="min-width:1100px; width:100%;"><thead><tr><th style="width:45px; text-align:center;">#</th><th style="min-width:280px;">İlaç / Etkin Madde & Marka</th><th style="min-width:190px; text-align:center;">Risk Analiz Kriterleri</th><th style="min-width:190px; text-align:center;">Eşit Dağılım</th><th style="min-width:190px; text-align:center;">OHAL</th></tr></thead><tbody>${rows.map((r, i) => { const s = calculateDrugScenarioTotals(r); return `<tr class="selectable" onclick="detail('${esc(r.id)}')"><td style="text-align:center; font-weight:700; color:#64748b;">${start + i + 1}</td>${renderDrugCell(r)}${[['default','📊'],['equal','⚖'],['ohal','🚨']].map(([key, icon]) => { const tier = getCriteriaRiskTier(s[key]); return `<td style="text-align:center; vertical-align:top;"><div style="display:inline-flex; flex-direction:column; align-items:center; gap:3px; min-width:118px; padding:9px 10px; border-radius:9px; background:${tier.bg}; border:1px solid ${tier.border};"><strong style="font-size:20px; color:${tier.color};">${s[key].toFixed(2)}</strong><span style="font-size:10px; color:${tier.color}; font-weight:800;">${icon} ${tier.label}</span></div></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+  tableWrap.innerHTML = `<div class="data-table" style="background:#fff; border-radius:12px; border:1.5px solid #bcdcfa; overflow-x:auto;"><table class="dsrds-drug-table" style="min-width:1100px; width:100%;"><thead><tr><th style="width:45px; text-align:center;">#</th><th style="min-width:280px;">İlaç / Etkin Madde & Marka</th><th style="min-width:190px; text-align:center;">Risk Analiz Kriterleri</th><th style="min-width:190px; text-align:center;">Eşit Dağılım</th><th style="min-width:190px; text-align:center;">Risk Impact</th></tr></thead><tbody>${rows.map((r, i) => { const s = calculateDrugScenarioTotals(r); return `<tr class="selectable" onclick="detail('${esc(r.id)}')"><td style="text-align:center; font-weight:700; color:#64748b;">${start + i + 1}</td>${renderDrugCell(r)}${[['default','📊'],['equal','⚖'],['riskImpact','⚡']].map(([key, icon]) => { const tier = getCriteriaRiskTier(s[key]); return `<td style="text-align:center; vertical-align:top;"><div style="display:inline-flex; flex-direction:column; align-items:center; gap:3px; min-width:118px; padding:9px 10px; border-radius:9px; background:${tier.bg}; border:1px solid ${tier.border};"><strong style="font-size:20px; color:${tier.color};">${s[key].toFixed(2)}</strong><span style="font-size:10px; color:${tier.color}; font-weight:800;">${icon} ${tier.label}</span></div></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>`;
   paginationWrap.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;"><span style="font-size:12px; color:var(--muted); font-weight:600;">${records.length ? `${start + 1}–${Math.min(start + scenarioComparisonPageSize, records.length)} / ${records.length}` : '0 kayıt'}</span><div style="display:flex; gap:6px; align-items:center;"><button type="button" class="button secondary" style="font-size:11px; padding:6px 12px;" onclick="handleScenarioComparisonPage(${scenarioComparisonPageNo - 1})" ${scenarioComparisonPageNo <= 1 ? 'disabled' : ''}>← Önceki</button><span style="font-size:12px; font-weight:700; padding:0 8px;">${scenarioComparisonPageNo} / ${totalPages}</span><button type="button" class="button secondary" style="font-size:11px; padding:6px 12px;" onclick="handleScenarioComparisonPage(${scenarioComparisonPageNo + 1})" ${scenarioComparisonPageNo >= totalPages ? 'disabled' : ''}>Sonraki →</button></div></div>`;
 }
 
 function handleScenarioComparisonSearch(value) { scenarioComparisonQuery = value || ''; scenarioComparisonPageNo = 1; renderScenarioComparisonTable(); }
 function handleScenarioComparisonPage(value) { scenarioComparisonPageNo = Math.max(1, Number(value) || 1); renderScenarioComparisonTable(); }
 function handleScenarioComparisonPageSize(value) { scenarioComparisonPageSize = Number(value) || 25; scenarioComparisonPageNo = 1; renderScenarioComparisonTable(); }
-function handleScenarioComparisonSort(value) { scenarioComparisonSort = ['default', 'equal', 'ohal'].includes(value) ? value : 'default'; scenarioComparisonPageNo = 1; renderScenarioComparisonTable(); }
+function handleScenarioComparisonSort(value) { scenarioComparisonSort = ['default', 'equal', 'riskImpact'].includes(value) ? value : 'default'; scenarioComparisonPageNo = 1; renderScenarioComparisonTable(); }
 
 function scenarioComparisonPage() {
   riskCriteriaDrugScoreMode = 'default';
@@ -12389,7 +12380,7 @@ function scenarioComparisonPage() {
       ensureV2FdaDataLoaded().then(() => { scenarioComparisonLoading = false; if (location.hash === '#scenarioComparison' || location.hash === '#scenariocomparison') scenarioComparisonPage(); });
     }
   }
-  page.innerHTML = header('Senaryo Karşılaştırma', '400 yeşil reçeteli ilacın üç risk senaryosundaki toplam puanlarını karşılaştırın.') + guideBanner('Üç senaryonun sonuçlarını aynı tabloda karşılaştırın.', 'Her ilaç için mevcut model, eşit dağılım ve OHAL puanları yan yana gösterilir.', 'Sıralama menüsünden hangi senaryo puanına göre listelemek istediğinizi seçin.') + `<section class="glass panel" style="padding:24px; margin-bottom:24px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:18px;"><div><h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">400 İlaç · Senaryo Puan Karşılaştırması <span id="scenarioComparisonCount" class="badge resolved" style="font-size:12px; padding:4px 10px;">Yükleniyor…</span></h2><p style="margin:0; color:var(--muted); font-size:13px;">Aynı ilacın üç dashboarddaki toplam risk değerleri yan yana gösterilir.</p></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><input type="text" placeholder="İlaç, üretici veya NDC ara…" value="${esc(scenarioComparisonQuery)}" oninput="handleScenarioComparisonSearch(this.value)" style="height:34px; width:220px; padding:0 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px;"><select onchange="handleScenarioComparisonSort(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;"><option value="default">Mevcut modele göre sırala</option><option value="equal">Eşit dağılıma göre sırala</option><option value="ohal">OHAL'e göre sırala</option></select><select onchange="handleScenarioComparisonPageSize(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;"><option value="25">25 Kayıt</option><option value="50">50 Kayıt</option><option value="100">100 Kayıt</option><option value="400">Tümü (400)</option></select></div></div><div id="scenarioComparisonTableWrap"><div style="padding:42px; text-align:center;">${scenarioComparisonLoading ? '400 ilaç verisi yükleniyor…' : 'İlaç verisi hazırlanıyor…'}</div></div><div id="scenarioComparisonPaginationWrap"></div></section>`;
+  page.innerHTML = header('Senaryo Karşılaştırma', '400 yeşil reçeteli ilacın üç risk senaryosundaki toplam puanlarını karşılaştırın.') + guideBanner('Üç senaryonun sonuçlarını aynı tabloda karşılaştırın.', 'Her ilaç için mevcut model, eşit dağılım ve Risk Impact puanları yan yana gösterilir.', 'Sıralama menüsünden hangi senaryo puanına göre listelemek istediğinizi seçin.') + `<section class="glass panel" style="padding:24px; margin-bottom:24px;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:18px;"><div><h2 style="margin:0 0 4px; font-size:19px; font-family:Outfit;">400 İlaç · Senaryo Puan Karşılaştırması <span id="scenarioComparisonCount" class="badge resolved" style="font-size:12px; padding:4px 10px;">Yükleniyor…</span></h2><p style="margin:0; color:var(--muted); font-size:13px;">Aynı ilacın üç dashboarddaki toplam risk değerleri yan yana gösterilir.</p></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><input type="text" placeholder="İlaç, üretici veya NDC ara…" value="${esc(scenarioComparisonQuery)}" oninput="handleScenarioComparisonSearch(this.value)" style="height:34px; width:220px; padding:0 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:12px;"><select onchange="handleScenarioComparisonSort(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;"><option value="default">Mevcut modele göre sırala</option><option value="equal">Eşit dağılıma göre sırala</option><option value="riskImpact">Risk Impact'e göre sırala</option></select><select onchange="handleScenarioComparisonPageSize(this.value)" style="height:34px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:11px; font-weight:700;"><option value="25">25 Kayıt</option><option value="50">50 Kayıt</option><option value="100">100 Kayıt</option><option value="400">Tümü (400)</option></select></div></div><div id="scenarioComparisonTableWrap"><div style="padding:42px; text-align:center;">${scenarioComparisonLoading ? '400 ilaç verisi yükleniyor…' : 'İlaç verisi hazırlanıyor…'}</div></div><div id="scenarioComparisonPaginationWrap"></div></section>`;
   renderScenarioComparisonTable();
 }
 
