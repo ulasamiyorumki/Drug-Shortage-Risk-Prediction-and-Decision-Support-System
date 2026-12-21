@@ -2396,6 +2396,10 @@ th:hover {
     opacity: .7;
     cursor: wait;
 }
+.action-advisor-decision-grid article {
+    min-width: 0;
+    line-height: 1.4;
+}
 
 @media (max-width: 760px) {
     .action-advisor-select-grid,
@@ -2410,6 +2414,9 @@ th:hover {
     }
     .action-advisor-ai-button {
         width: 100%;
+    }
+    .action-advisor-decision-grid {
+        grid-template-columns: 1fr !important;
     }
 }
 

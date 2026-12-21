@@ -12386,7 +12386,8 @@ function scenarioComparisonPage() {
 
 // AKSİYON ÖNERİSİ SAYFASI
 let actionAdvisorDrugId = '';
-let actionAdvisorScenario = 'default';
+let actionAdvisorScenario = 'baseline';
+let actionAdvisorMethod = 'method1';
 let actionAdvisorAiLoading = false;
 let actionAdvisorAiText = '';
 
@@ -12396,7 +12397,30 @@ function getActionAdvisorRecord() {
 }
 
 function getActionAdvisorScenarioLabel(key) {
-  return ({ default: 'Risk Analiz Kriterleri', equal: 'Risk Analiz Kriterleri Eşit Dağılım', riskImpact: 'Risk Impact' }[key] || 'Risk Analiz Kriterleri');
+  return ({ baseline: 'Baseline', war: 'War', pandemic: 'Pandemic', supplyShock: 'Supply Shock', demandSurge: 'Demand Surge' }[key] || 'Baseline');
+}
+
+function getActionAdvisorMethodLabel(key) {
+  return ({ method1: 'Method 1 · Weighted', method2: 'Method 2 · Equal Weight', method3: 'Method 3 · Risk Impact' }[key] || 'Method 1 · Weighted');
+}
+
+function getActionAdvisorMethodScore(totals, key) {
+  return Number(totals[key] || 0);
+}
+
+const actionAdvisorDecisions = [
+  { code: 'A', name: 'Stock reallocation', description: 'Mevcut stoğun tek seferlik yeniden dağıtımı.' },
+  { code: 'B', name: 'Alternative manufacturer', description: 'Alternatif üreticiden tedarik.' },
+  { code: 'C', name: 'Emergency import', description: 'İzin süresi dahil edilerek acil ithalat.' }
+];
+
+function cleanActionAdvisorMarkdown(value) {
+  return String(value || '').replace(/```[\s\S]*?```/g, block => block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '').trim())
+    .replace(/\\\[|\\\]|\\\(|\\\)/g, '')
+    .replace(/\$\$([\s\S]*?)\$\$/g, '$1').replace(/\$([^$\n]+)\$/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1')
+    .replace(/(^|[\s(])\*(?!\s)([^*\n]+?)\*(?=[\s).,!?:;]|$)/g, '$1$2')
+    .replace(/`([^`]+)`/g, '$1').replace(/^\s*[-*+]\s+/gm, '• ').trim();
 }
 
 function renderActionAdvisorPage() {
@@ -12413,34 +12437,41 @@ function renderActionAdvisorPage() {
     return;
   }
   const totals = calculateDrugScenarioTotals(selected);
-  const score = Number(totals[actionAdvisorScenario] || 0);
+  const scenarioAdditions = { baseline: 0, war: selected.isGreen ? 12 : 8, pandemic: String(selected.shortage_status || '').toLowerCase() === 'current' ? 18 : 7, supplyShock: Number(selected.alternative_manufacturers_count || 0) < 2 ? 15 : 5, demandSurge: 10 };
+  const methodKey = ({ method1: 'default', method2: 'equal', method3: 'riskImpact' }[actionAdvisorMethod] || 'default');
+  const score = Math.min(100, Number(totals[methodKey] || 0) + Number(scenarioAdditions[actionAdvisorScenario] || 0));
   const tier = getCriteriaRiskTier(score);
   const baseAction = selected.action || 'Rutin Tedarik İzleme: Standart Sipariş Verme Noktası (ROP)';
   const baseDetail = selected.actionDetail || 'Tedarik verileri düzenli izlenmeli ve güvenlik stoğu güncel tutulmalıdır.';
-  const scenarioNote = actionAdvisorScenario === 'riskImpact'
-    ? 'Risk Impact ağırlıklarıyla hesaplanan skor, tedarik ve üretim etkilerine öncelik verir.'
-    : actionAdvisorScenario === 'equal'
-      ? 'Eşit dağılım senaryosunda R₁–R₈ kriterlerinin her biri %12,5 ağırlıktadır.'
-      : 'Mevcut modelin Excel referansındaki ana kriter ağırlıkları kullanılmıştır.';
+  const scenarioNote = `${getActionAdvisorScenarioLabel(actionAdvisorScenario)} senaryosu · ${getActionAdvisorMethodLabel(actionAdvisorMethod)}. Senaryo puanı seçili yöntemin puanına, senaryo baskısı için gösterge amaçlı ek katsayı uygulanarak gösterilir.`;
   const optionHtml = records.map(r => `<option value="${esc(r.id)}" ${String(r.id) === String(selected.id) ? 'selected' : ''}>${esc(r.generic_name || r.brand_name || r.product_name || r.id)}${r.ndc ? ` · ${esc(r.ndc)}` : ''}</option>`).join('');
   page.innerHTML = header('Aksiyon Önerisi', 'Seçilen ilacın senaryoya göre risk skorunu ve karar destek aksiyonunu birlikte inceleyin.') + guideBanner('İlaç ve senaryo seçerek karar destek çıktısını görüntüleyin.', 'Risk skoru Excel referansındaki eşiklerle sınıflandırılır; öneri mevcut FDA ve yeşil reçete verilerinden üretilir.', 'AI Önerisi İste ile seçili ilacın verilerini dahili Groq modeline gönderip gerekçeli bir ek öneri alın.') + `
     <section class="glass panel action-advisor-controls" style="padding:24px; margin-bottom:18px;">
-      <div class="action-advisor-select-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
-        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">İlaç seçici
+      <div class="action-advisor-select-grid" style="display:grid; grid-template-columns:1.45fr 1fr 1fr; gap:14px;">
+        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">İLAÇ
           <select id="actionAdvisorDrug" onchange="handleActionAdvisorDrug(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">${optionHtml}</select>
         </label>
-        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">Senaryo seçici
+        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">SENARYO
           <select id="actionAdvisorScenario" onchange="handleActionAdvisorScenario(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">
-            <option value="default" ${actionAdvisorScenario === 'default' ? 'selected' : ''}>Risk Analiz Kriterleri</option>
-            <option value="equal" ${actionAdvisorScenario === 'equal' ? 'selected' : ''}>Risk Analiz Kriterleri Eşit Dağılım</option>
-            <option value="riskImpact" ${actionAdvisorScenario === 'riskImpact' ? 'selected' : ''}>Risk Impact</option>
+            <option value="baseline" ${actionAdvisorScenario === 'baseline' ? 'selected' : ''}>Baseline</option>
+            <option value="war" ${actionAdvisorScenario === 'war' ? 'selected' : ''}>War</option>
+            <option value="pandemic" ${actionAdvisorScenario === 'pandemic' ? 'selected' : ''}>Pandemic</option>
+            <option value="supplyShock" ${actionAdvisorScenario === 'supplyShock' ? 'selected' : ''}>Supply Shock</option>
+            <option value="demandSurge" ${actionAdvisorScenario === 'demandSurge' ? 'selected' : ''}>Demand Surge</option>
+          </select>
+        </label>
+        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">METHOD
+          <select id="actionAdvisorMethod" onchange="handleActionAdvisorMethod(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">
+            <option value="method1" ${actionAdvisorMethod === 'method1' ? 'selected' : ''}>Method 1 · Weighted</option>
+            <option value="method2" ${actionAdvisorMethod === 'method2' ? 'selected' : ''}>Method 2 · Equal Weight</option>
+            <option value="method3" ${actionAdvisorMethod === 'method3' ? 'selected' : ''}>Method 3 · Risk Impact</option>
           </select>
         </label>
       </div>
     </section>
     <section class="action-advisor-card-grid" style="display:grid; grid-template-columns:0.82fr 1.18fr; gap:18px; margin-bottom:18px;">
       <article class="glass panel action-advisor-score-card" style="padding:24px; border:2px solid ${tier.border}; background:linear-gradient(145deg,${tier.bg},#fff);">
-        <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${esc(getActionAdvisorScenarioLabel(actionAdvisorScenario))} · RİSK SKORU</span>
+        <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${esc(getActionAdvisorScenarioLabel(actionAdvisorScenario))} · ${esc(getActionAdvisorMethodLabel(actionAdvisorMethod))} · RİSK SKORU</span>
         <div style="font:800 48px Outfit; color:${tier.color}; margin:12px 0 4px;">${score.toFixed(2)} <small style="font:500 16px 'DM Sans'; color:var(--muted);">/ 100</small></div>
         <span style="display:inline-block; padding:7px 14px; border-radius:20px; background:${tier.bg}; color:${tier.color}; border:1px solid ${tier.border}; font-weight:800;">${tier.label}</span>
         <p style="margin:16px 0 0; color:var(--muted); font-size:12px; line-height:1.6;">${esc(scenarioNote)}</p>
@@ -12452,6 +12483,12 @@ function renderActionAdvisorPage() {
         <p style="margin:14px 0 0; color:var(--muted); font-size:11px;">Kaynak: FDA kriz kaydı, yeşil reçete eşleşmesi ve alternatif üretici verileri.</p>
       </article>
     </section>
+    <section class="glass panel action-advisor-decisions" style="padding:18px 20px; margin-bottom:18px;">
+      <h2 style="margin:0 0 12px; font-size:17px;">Excel müdahale kararları</h2>
+      <div class="action-advisor-decision-grid" style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;">
+        ${actionAdvisorDecisions.map((d, i) => `<article style="padding:14px; border-radius:12px; background:${['#eff6ff','#f0fdf4','#fff7ed'][i]}; border:1px solid ${['#bfdbfe','#bbf7d0','#fed7aa'][i]};"><b style="display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#fff; color:${['#2563eb','#16a34a','#ea580c'][i]}; margin-right:7px;">${d.code}</b><strong>${esc(d.name)}</strong><p style="margin:8px 0 0; color:#52677c; font-size:12px; line-height:1.5;">${esc(d.description)}</p></article>`).join('')}
+      </div>
+    </section>
     <section class="glass panel action-advisor-ai-card" style="padding:20px; margin-bottom:18px;">
       <div class="action-advisor-ai-head" style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button action-advisor-ai-button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? 'AI önerisi hazırlanıyor…' : '✨ AI Önerisi İste'}</button></div>
       ${actionAdvisorAiText ? `<div style="margin-top:16px; padding:16px; border-radius:12px; background:#f0f9ff; border:1px solid #b9def4; color:#294765; white-space:pre-wrap; line-height:1.6; font-size:13px;">${esc(actionAdvisorAiText)}</div>` : ''}
@@ -12459,20 +12496,24 @@ function renderActionAdvisorPage() {
 }
 
 function handleActionAdvisorDrug(value) { actionAdvisorDrugId = value; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
-function handleActionAdvisorScenario(value) { actionAdvisorScenario = ['default', 'equal', 'riskImpact'].includes(value) ? value : 'default'; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
+function handleActionAdvisorScenario(value) { actionAdvisorScenario = ['baseline', 'war', 'pandemic', 'supplyShock', 'demandSurge'].includes(value) ? value : 'baseline'; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
+function handleActionAdvisorMethod(value) { actionAdvisorMethod = ['method1', 'method2', 'method3'].includes(value) ? value : 'method1'; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
 async function requestActionAdvisorAI() {
   const selected = getActionAdvisorRecord();
   if (!selected || actionAdvisorAiLoading) return;
   const totals = calculateDrugScenarioTotals(selected);
-  const score = Number(totals[actionAdvisorScenario] || 0);
+  const scenarioAdditions = { baseline: 0, war: selected.isGreen ? 12 : 8, pandemic: String(selected.shortage_status || '').toLowerCase() === 'current' ? 18 : 7, supplyShock: Number(selected.alternative_manufacturers_count || 0) < 2 ? 15 : 5, demandSurge: 10 };
+  const baseMethodKey = ({ method1: 'default', method2: 'equal', method3: 'riskImpact' }[actionAdvisorMethod] || 'default');
+  const score = Math.min(100, Number(totals[baseMethodKey] || 0) + Number(scenarioAdditions[actionAdvisorScenario] || 0));
   const tier = getCriteriaRiskTier(score);
   actionAdvisorAiLoading = true;
   renderActionAdvisorPage();
-  const prompt = `Seçili ilaç için kısa ve uygulanabilir bir tedarik risk aksiyonu geliştir. İlaç: ${selected.generic_name || selected.brand_name || selected.product_name || 'Bilinmiyor'}; NDC: ${selected.ndc || 'Bilinmiyor'}; Senaryo: ${getActionAdvisorScenarioLabel(actionAdvisorScenario)}; Risk skoru: ${score.toFixed(2)}/100 (${tier.label}); FDA kriz durumu: ${selected.shortage_status || 'Bilinmiyor'}; sıkıntı nedeni: ${selected.shortage_reason || selected.reasonText || 'Bilinmiyor'}; alternatif üretici sayısı: ${selected.alternative_manufacturers_count ?? 'Bilinmiyor'}; mevcut sistem aksiyonu: ${selected.action || 'Yok'}; mevcut detay: ${selected.actionDetail || 'Yok'}. Türkçe yanıt ver; 3 maddede öncelik, gerekçe ve izlenecek göstergeyi yaz. Verilmeyen bilgiyi uydurma.`;
+  const decisionDefinitions = actionAdvisorDecisions.map(d => `${d.code}: ${d.name} — ${d.description}`).join('; ');
+  const prompt = `Seçili ilaç için kısa ve uygulanabilir bir tedarik risk aksiyonu geliştir. İlaç: ${selected.generic_name || selected.brand_name || selected.product_name || 'Bilinmiyor'}; NDC: ${selected.ndc || 'Bilinmiyor'}; Senaryo: ${getActionAdvisorScenarioLabel(actionAdvisorScenario)}; Method: ${getActionAdvisorMethodLabel(actionAdvisorMethod)}; Risk skoru: ${score.toFixed(2)}/100 (${tier.label}); FDA kriz durumu: ${selected.shortage_status || 'Bilinmiyor'}; sıkıntı nedeni: ${selected.shortage_reason || selected.reasonText || 'Bilinmiyor'}; alternatif üretici sayısı: ${selected.alternative_manufacturers_count ?? 'Bilinmiyor'}; mevcut sistem aksiyonu: ${selected.action || 'Yok'}; mevcut detay: ${selected.actionDetail || 'Yok'}. Excel müdahale seçenekleri: ${decisionDefinitions}. Yanıtı bu A/B/C kararlarını doğru anlamlarıyla kullanarak hazırla; Türkçe, 3 maddede öncelik, gerekçe ve izlenecek göstergeyi yaz. Verilmeyen bilgiyi uydurma.`;
   try {
     const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) });
     const data = await response.json();
-    actionAdvisorAiText = data.answer || data.message || 'AI önerisi alınamadı.';
+    actionAdvisorAiText = cleanActionAdvisorMarkdown(data.answer || data.message || 'AI önerisi alınamadı.');
   } catch { actionAdvisorAiText = 'AI servisine şu anda ulaşılamadı.'; }
   actionAdvisorAiLoading = false;
   renderActionAdvisorPage();
