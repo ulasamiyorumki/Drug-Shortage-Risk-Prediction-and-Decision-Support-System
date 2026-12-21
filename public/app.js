@@ -12424,8 +12424,8 @@ function renderActionAdvisorPage() {
       : 'Mevcut modelin Excel referansındaki ana kriter ağırlıkları kullanılmıştır.';
   const optionHtml = records.map(r => `<option value="${esc(r.id)}" ${String(r.id) === String(selected.id) ? 'selected' : ''}>${esc(r.generic_name || r.brand_name || r.product_name || r.id)}${r.ndc ? ` · ${esc(r.ndc)}` : ''}</option>`).join('');
   page.innerHTML = header('Aksiyon Önerisi', 'Seçilen ilacın senaryoya göre risk skorunu ve karar destek aksiyonunu birlikte inceleyin.') + guideBanner('İlaç ve senaryo seçerek karar destek çıktısını görüntüleyin.', 'Risk skoru Excel referansındaki eşiklerle sınıflandırılır; öneri mevcut FDA ve yeşil reçete verilerinden üretilir.', 'AI Önerisi İste ile seçili ilacın verilerini dahili Groq modeline gönderip gerekçeli bir ek öneri alın.') + `
-    <section class="glass panel" style="padding:24px; margin-bottom:18px;">
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+    <section class="glass panel action-advisor-controls" style="padding:24px; margin-bottom:18px;">
+      <div class="action-advisor-select-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
         <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">İlaç seçici
           <select id="actionAdvisorDrug" onchange="handleActionAdvisorDrug(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">${optionHtml}</select>
         </label>
@@ -12438,22 +12438,22 @@ function renderActionAdvisorPage() {
         </label>
       </div>
     </section>
-    <section style="display:grid; grid-template-columns:0.82fr 1.18fr; gap:18px; margin-bottom:18px;">
-      <article class="glass panel" style="padding:24px; border:2px solid ${tier.border}; background:linear-gradient(145deg,${tier.bg},#fff);">
+    <section class="action-advisor-card-grid" style="display:grid; grid-template-columns:0.82fr 1.18fr; gap:18px; margin-bottom:18px;">
+      <article class="glass panel action-advisor-score-card" style="padding:24px; border:2px solid ${tier.border}; background:linear-gradient(145deg,${tier.bg},#fff);">
         <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${esc(getActionAdvisorScenarioLabel(actionAdvisorScenario))} · RİSK SKORU</span>
         <div style="font:800 48px Outfit; color:${tier.color}; margin:12px 0 4px;">${score.toFixed(2)} <small style="font:500 16px 'DM Sans'; color:var(--muted);">/ 100</small></div>
         <span style="display:inline-block; padding:7px 14px; border-radius:20px; background:${tier.bg}; color:${tier.color}; border:1px solid ${tier.border}; font-weight:800;">${tier.label}</span>
         <p style="margin:16px 0 0; color:var(--muted); font-size:12px; line-height:1.6;">${esc(scenarioNote)}</p>
       </article>
-      <article class="glass panel" style="padding:24px; background:rgba(255,255,255,.68);">
+      <article class="glass panel action-advisor-action-card" style="padding:24px; background:rgba(255,255,255,.68);">
         <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">KARAR DESTEK AKSİYONU</span>
         <h2 style="font-size:21px; margin:10px 0 8px; color:#0f2942;">${esc(baseAction)}</h2>
         <p style="margin:0; color:#405873; font-size:14px; line-height:1.65;">${esc(baseDetail)}</p>
         <p style="margin:14px 0 0; color:var(--muted); font-size:11px;">Kaynak: FDA kriz kaydı, yeşil reçete eşleşmesi ve alternatif üretici verileri.</p>
       </article>
     </section>
-    <section class="glass panel" style="padding:20px; margin-bottom:18px;">
-      <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? 'AI önerisi hazırlanıyor…' : '✨ AI Önerisi İste'}</button></div>
+    <section class="glass panel action-advisor-ai-card" style="padding:20px; margin-bottom:18px;">
+      <div class="action-advisor-ai-head" style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button action-advisor-ai-button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? 'AI önerisi hazırlanıyor…' : '✨ AI Önerisi İste'}</button></div>
       ${actionAdvisorAiText ? `<div style="margin-top:16px; padding:16px; border-radius:12px; background:#f0f9ff; border:1px solid #b9def4; color:#294765; white-space:pre-wrap; line-height:1.6; font-size:13px;">${esc(actionAdvisorAiText)}</div>` : ''}
     </section>`;
 }

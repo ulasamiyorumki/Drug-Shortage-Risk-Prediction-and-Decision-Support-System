@@ -2352,6 +2352,67 @@ th:hover {
     box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3);
 }
 
+/* Aksiyon Önerisi dashboardu */
+.action-advisor-controls,
+.action-advisor-ai-card {
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 14px 34px rgba(38, 106, 166, 0.1);
+}
+.action-advisor-select-grid select {
+    width: 100%;
+    min-width: 0;
+    box-shadow: 0 3px 10px rgba(42, 106, 155, 0.06);
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.action-advisor-select-grid select:focus {
+    outline: none;
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 3px rgba(24, 124, 229, .14);
+}
+.action-advisor-card-grid > article {
+    min-width: 0;
+    overflow: hidden;
+}
+.action-advisor-score-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 232px;
+}
+.action-advisor-score-card p,
+.action-advisor-action-card p {
+    max-width: 760px;
+}
+.action-advisor-action-card h2 {
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+}
+.action-advisor-ai-button {
+    min-width: 165px;
+    box-shadow: 0 8px 18px rgba(24, 124, 229, .2);
+}
+.action-advisor-ai-button:disabled {
+    opacity: .7;
+    cursor: wait;
+}
+
+@media (max-width: 760px) {
+    .action-advisor-select-grid,
+    .action-advisor-card-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .action-advisor-score-card {
+        min-height: auto;
+    }
+    .action-advisor-ai-head {
+        align-items: stretch !important;
+    }
+    .action-advisor-ai-button {
+        width: 100%;
+    }
+}
+
 
 
 
