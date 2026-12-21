@@ -12384,6 +12384,100 @@ function scenarioComparisonPage() {
   renderScenarioComparisonTable();
 }
 
+// AKSİYON ÖNERİSİ SAYFASI
+let actionAdvisorDrugId = '';
+let actionAdvisorScenario = 'default';
+let actionAdvisorAiLoading = false;
+let actionAdvisorAiText = '';
+
+function getActionAdvisorRecord() {
+  const records = getV2Green400Records();
+  return records.find(r => String(r.id) === String(actionAdvisorDrugId)) || records[0] || null;
+}
+
+function getActionAdvisorScenarioLabel(key) {
+  return ({ default: 'Risk Analiz Kriterleri', equal: 'Risk Analiz Kriterleri Eşit Dağılım', riskImpact: 'Risk Impact' }[key] || 'Risk Analiz Kriterleri');
+}
+
+function renderActionAdvisorPage() {
+  if (!v2FdaRecordsCache || v2FdaRecordsCache.length < 1500) {
+    page.innerHTML = header('Aksiyon Önerisi', 'İlaç risk skoruna göre karar destek aksiyonunu inceleyin.') + `<section class="glass panel" style="padding:40px; text-align:center;">400 ilaç verisi yükleniyor…</section>`;
+    ensureV2FdaDataLoaded().then(() => { if (location.hash === '#actionadvisor') renderActionAdvisorPage(); });
+    return;
+  }
+  const records = getV2Green400Records();
+  if (!actionAdvisorDrugId && records[0]) actionAdvisorDrugId = String(records[0].id);
+  const selected = getActionAdvisorRecord();
+  if (!selected) {
+    page.innerHTML = header('Aksiyon Önerisi', 'İlaç risk skoruna göre karar destek aksiyonunu inceleyin.') + `<section class="glass panel" style="padding:40px; text-align:center;">İlaç verisi bulunamadı.</section>`;
+    return;
+  }
+  const totals = calculateDrugScenarioTotals(selected);
+  const score = Number(totals[actionAdvisorScenario] || 0);
+  const tier = getCriteriaRiskTier(score);
+  const baseAction = selected.action || 'Rutin Tedarik İzleme: Standart Sipariş Verme Noktası (ROP)';
+  const baseDetail = selected.actionDetail || 'Tedarik verileri düzenli izlenmeli ve güvenlik stoğu güncel tutulmalıdır.';
+  const scenarioNote = actionAdvisorScenario === 'riskImpact'
+    ? 'Risk Impact ağırlıklarıyla hesaplanan skor, tedarik ve üretim etkilerine öncelik verir.'
+    : actionAdvisorScenario === 'equal'
+      ? 'Eşit dağılım senaryosunda R₁–R₈ kriterlerinin her biri %12,5 ağırlıktadır.'
+      : 'Mevcut modelin Excel referansındaki ana kriter ağırlıkları kullanılmıştır.';
+  const optionHtml = records.map(r => `<option value="${esc(r.id)}" ${String(r.id) === String(selected.id) ? 'selected' : ''}>${esc(r.generic_name || r.brand_name || r.product_name || r.id)}${r.ndc ? ` · ${esc(r.ndc)}` : ''}</option>`).join('');
+  page.innerHTML = header('Aksiyon Önerisi', 'Seçilen ilacın senaryoya göre risk skorunu ve karar destek aksiyonunu birlikte inceleyin.') + guideBanner('İlaç ve senaryo seçerek karar destek çıktısını görüntüleyin.', 'Risk skoru Excel referansındaki eşiklerle sınıflandırılır; öneri mevcut FDA ve yeşil reçete verilerinden üretilir.', 'AI Önerisi İste ile seçili ilacın verilerini dahili Groq modeline gönderip gerekçeli bir ek öneri alın.') + `
+    <section class="glass panel" style="padding:24px; margin-bottom:18px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">İlaç seçici
+          <select id="actionAdvisorDrug" onchange="handleActionAdvisorDrug(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">${optionHtml}</select>
+        </label>
+        <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:800; color:var(--muted);">Senaryo seçici
+          <select id="actionAdvisorScenario" onchange="handleActionAdvisorScenario(this.value)" style="height:42px; border:1.5px solid #bcd9e7; border-radius:10px; padding:0 12px; font:inherit; color:var(--ink); background:#fff;">
+            <option value="default" ${actionAdvisorScenario === 'default' ? 'selected' : ''}>Risk Analiz Kriterleri</option>
+            <option value="equal" ${actionAdvisorScenario === 'equal' ? 'selected' : ''}>Risk Analiz Kriterleri Eşit Dağılım</option>
+            <option value="riskImpact" ${actionAdvisorScenario === 'riskImpact' ? 'selected' : ''}>Risk Impact</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <section style="display:grid; grid-template-columns:0.82fr 1.18fr; gap:18px; margin-bottom:18px;">
+      <article class="glass panel" style="padding:24px; border:2px solid ${tier.border}; background:linear-gradient(145deg,${tier.bg},#fff);">
+        <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">${esc(getActionAdvisorScenarioLabel(actionAdvisorScenario))} · RİSK SKORU</span>
+        <div style="font:800 48px Outfit; color:${tier.color}; margin:12px 0 4px;">${score.toFixed(2)} <small style="font:500 16px 'DM Sans'; color:var(--muted);">/ 100</small></div>
+        <span style="display:inline-block; padding:7px 14px; border-radius:20px; background:${tier.bg}; color:${tier.color}; border:1px solid ${tier.border}; font-weight:800;">${tier.label}</span>
+        <p style="margin:16px 0 0; color:var(--muted); font-size:12px; line-height:1.6;">${esc(scenarioNote)}</p>
+      </article>
+      <article class="glass panel" style="padding:24px; background:rgba(255,255,255,.68);">
+        <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">KARAR DESTEK AKSİYONU</span>
+        <h2 style="font-size:21px; margin:10px 0 8px; color:#0f2942;">${esc(baseAction)}</h2>
+        <p style="margin:0; color:#405873; font-size:14px; line-height:1.65;">${esc(baseDetail)}</p>
+        <p style="margin:14px 0 0; color:var(--muted); font-size:11px;">Kaynak: FDA kriz kaydı, yeşil reçete eşleşmesi ve alternatif üretici verileri.</p>
+      </article>
+    </section>
+    <section class="glass panel" style="padding:20px; margin-bottom:18px;">
+      <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? 'AI önerisi hazırlanıyor…' : '✨ AI Önerisi İste'}</button></div>
+      ${actionAdvisorAiText ? `<div style="margin-top:16px; padding:16px; border-radius:12px; background:#f0f9ff; border:1px solid #b9def4; color:#294765; white-space:pre-wrap; line-height:1.6; font-size:13px;">${esc(actionAdvisorAiText)}</div>` : ''}
+    </section>`;
+}
+
+function handleActionAdvisorDrug(value) { actionAdvisorDrugId = value; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
+function handleActionAdvisorScenario(value) { actionAdvisorScenario = ['default', 'equal', 'riskImpact'].includes(value) ? value : 'default'; actionAdvisorAiText = ''; renderActionAdvisorPage(); }
+async function requestActionAdvisorAI() {
+  const selected = getActionAdvisorRecord();
+  if (!selected || actionAdvisorAiLoading) return;
+  const totals = calculateDrugScenarioTotals(selected);
+  const score = Number(totals[actionAdvisorScenario] || 0);
+  const tier = getCriteriaRiskTier(score);
+  actionAdvisorAiLoading = true;
+  renderActionAdvisorPage();
+  const prompt = `Seçili ilaç için kısa ve uygulanabilir bir tedarik risk aksiyonu geliştir. İlaç: ${selected.generic_name || selected.brand_name || selected.product_name || 'Bilinmiyor'}; NDC: ${selected.ndc || 'Bilinmiyor'}; Senaryo: ${getActionAdvisorScenarioLabel(actionAdvisorScenario)}; Risk skoru: ${score.toFixed(2)}/100 (${tier.label}); FDA kriz durumu: ${selected.shortage_status || 'Bilinmiyor'}; sıkıntı nedeni: ${selected.shortage_reason || selected.reasonText || 'Bilinmiyor'}; alternatif üretici sayısı: ${selected.alternative_manufacturers_count ?? 'Bilinmiyor'}; mevcut sistem aksiyonu: ${selected.action || 'Yok'}; mevcut detay: ${selected.actionDetail || 'Yok'}. Türkçe yanıt ver; 3 maddede öncelik, gerekçe ve izlenecek göstergeyi yaz. Verilmeyen bilgiyi uydurma.`;
+  try {
+    const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) });
+    const data = await response.json();
+    actionAdvisorAiText = data.answer || data.message || 'AI önerisi alınamadı.';
+  } catch { actionAdvisorAiText = 'AI servisine şu anda ulaşılamadı.'; }
+  actionAdvisorAiLoading = false;
+  renderActionAdvisorPage();
+}
+
 // 7. YÖNLENDİRİCİ (ROUTER) & ETKİLEŞİMLER
 // ==========================================================================
 const routes = {
@@ -12394,6 +12488,7 @@ const routes = {
   riskcriteriaequal: riskCriteriaEqualPage,
   riskcriteriaohal: riskCriteriaOhalPage,
   scenariocomparison: scenarioComparisonPage,
+  actionadvisor: renderActionAdvisorPage,
   suppliers: supplierPage,
   comparison,
   datasets: () => recordsPage('datasets'),
