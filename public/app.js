@@ -12418,9 +12418,11 @@ function cleanActionAdvisorMarkdown(value) {
   return String(value || '').replace(/```[\s\S]*?```/g, block => block.replace(/^```[^\n]*\n?/, '').replace(/```$/, '').trim())
     .replace(/\\\[|\\\]|\\\(|\\\)/g, '')
     .replace(/\$\$([\s\S]*?)\$\$/g, '$1').replace(/\$([^$\n]+)\$/g, '$1')
-    .replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1')
-    .replace(/(^|[\s(])\*(?!\s)([^*\n]+?)\*(?=[\s).,!?:;]|$)/g, '$1$2')
-    .replace(/`([^`]+)`/g, '$1').replace(/^\s*[-*+]\s+/gm, '• ').trim();
+    // Groq bazen Markdown vurgusunu satırlar arasında açıp kapatıyor;
+    // vurgu belirteçlerini tamamen kaldırıp metin içeriğini koru.
+    .replace(/\*\*/g, '').replace(/__/g, '').replace(/(^|[\s(])\*(?=\S)/g, '$1').replace(/\*(?=[\s).,!?:;]|$)/g, '')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-+]\s+/gm, '• ').replace(/^\s*\*\s+/gm, '• ').trim();
 }
 
 function renderActionAdvisorPage() {
