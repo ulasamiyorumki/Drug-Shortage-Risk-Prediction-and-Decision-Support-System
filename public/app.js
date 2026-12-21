@@ -12490,7 +12490,8 @@ function renderActionAdvisorPage() {
       </div>
     </section>
     <section class="glass panel action-advisor-ai-card" style="padding:20px; margin-bottom:18px;">
-      <div class="action-advisor-ai-head" style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button action-advisor-ai-button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? 'AI önerisi hazırlanıyor…' : '✨ AI Önerisi İste'}</button></div>
+      <div class="action-advisor-ai-head" style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;"><div><h2 style="margin:0 0 4px; font-size:18px;">AI karar desteği</h2><p style="margin:0; color:var(--muted); font-size:12px;">Mevcut risk verileri ve aksiyon önerisi Groq modeline gönderilir.</p></div><button class="button action-advisor-ai-button" type="button" onclick="requestActionAdvisorAI()" ${actionAdvisorAiLoading ? 'disabled' : ''}>${actionAdvisorAiLoading ? '<span class="action-advisor-spinner" aria-hidden="true"></span> Analiz ediliyor…' : '✨ AI Önerisi İste'}</button></div>
+      ${actionAdvisorAiLoading ? `<div class="action-advisor-loading" role="status" aria-live="polite"><span class="action-advisor-loading-orbit"><i></i><i></i><i></i></span><div><strong>Analiz ediliyor</strong><p>İlaç risk verileri ve Excel karar seçenekleri değerlendiriliyor…</p></div></div>` : ''}
       ${actionAdvisorAiText ? `<div style="margin-top:16px; padding:16px; border-radius:12px; background:#f0f9ff; border:1px solid #b9def4; color:#294765; white-space:pre-wrap; line-height:1.6; font-size:13px;">${esc(actionAdvisorAiText)}</div>` : ''}
     </section>`;
 }
